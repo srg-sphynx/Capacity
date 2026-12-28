@@ -6,7 +6,7 @@ const seeds = process.argv.slice(2).map(Number).filter(Number.isFinite); if (!se
 
 // the "machine" the game talks to: hands out numbers for pictures and shapes, and draws nothing
 let id = 1; const next = () => ++id, answers = { now: () => performance.now(), log: t => console.log(t), size: () => [1280, 800, 1], best: () => 'low', gpu: () => 0, faults: () => 0, clock: () => performance.now() / 1000, load: () => '', bake: () => [next(), next()], canvas: next, picture: next, solid: next, mesh: next, sculpt: next };
-const N = new Proxy(answers, { get: (o, k) => o[k] || (() => 0) });
+const N = new Proxy(answers, { get: (o, k) => k in o ? o[k] : () => 0 });
 const bodies = {}; vm.runInNewContext(read('js/bodies.js').replace(/data:\s*(["'`])[A-Za-z0-9+/=\s]*\1/, 'data: ""'), { CAP: bodies }); // the list of shapes, without the shapes
 const maths = read('js/engine.js').split(/\n[^\n]*---- shaders ----/)[0] + '\n}';
 // the rules as the Mac app has them, and as the browser has them. The browser also gets the quick ride

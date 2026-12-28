@@ -5,9 +5,9 @@
   <a href="https://github.com/srg-sphynx/Capacity/actions/workflows/site.yml"><img src="https://img.shields.io/github/actions/workflow/status/srg-sphynx/Capacity/site.yml?branch=main&style=for-the-badge&label=fair%20play%20checks&labelColor=0b1412" alt="Status of the fair play checks"></a>
 </p>
 
-**Let people in. Shut monsters out.** One button, three hearts, and it only gets faster.
+**Let people in. Shut monsters out.** Three hearts, a few seconds at each floor, and one passenger who may not be a person.
 
-**[Play Capacity](https://srg-sphynx.github.io/Capacity/)** on a phone, tablet or computer. Nothing to install, no account, no ads. A ride takes about four minutes.
+**[Play Capacity](https://srg-sphynx.github.io/Capacity/)** on a phone, tablet or computer. Nothing to install, no account, no ads. A ride takes about five minutes.
 
 <p align="center"><img src="docs/loop.gif" width="640" alt="The lift doors open. A person in a red coat hurries in, and something skinless sprints after them. The doors shut just in time."></p>
 
@@ -18,20 +18,23 @@
 
 | Let them in | Shut them out | Push the claws out |
 |:--:|:--:|:--:|
-| <img src="docs/person.jpg" alt="A person walks down a hotel corridor. The game says: A person. Let them in."> | <img src="docs/monster.jpg" alt="A thing with five heads walks down a hospital corridor. The game says: Not a person. Tap to shut the doors!"> | <img src="docs/claws.jpg" alt="Clawed hands hold the lift doors apart. The game says: Something has the doors. Tap fast! The button says: Push!"> |
+| <img src="docs/person.jpg" alt="A bride walks down a hotel corridor towards the lift."> | <img src="docs/monster.jpg" alt="A thing with five heads walks down a hospital corridor. The button says: Shut the doors."> | <img src="docs/claws.jpg" alt="Clawed hands hold the lift doors apart. The button says: Push!"> |
 | People walk in by themselves. | Tap anywhere, or press <kbd>Space</kbd>. | Shut the doors too late and it grabs them. Tap fast. |
 
-| Stop the fall | Lights out | Take one with you |
+| Find the fake | Stop the fall | Lights out |
 |:--:|:--:|:--:|
-| <img src="docs/cable.jpg" alt="The lift falls past a brick wall. The game says: The cable snapped! Tap in the green. A white marker slides along a bar with a green part."> | <img src="docs/dark.jpg" alt="A dark lift full of passengers. One pair of eyes glows."> | <img src="docs/choice.jpg" alt="A sunny lobby and two cards: Bouncer, which stops one monster in every lift, and Cool head, where a mistake only costs half your streak."> |
-| The cable snapped. Tap while the marker is in the green. | Somebody extra got in. Tap the glowing eyes. | Pick one of two after every full lift. |
+| <img src="docs/fake.jpg" alt="A passenger in a red scarf stands in the lift. The mirror held up beside them is empty. The game says: One of these 3 is not a person. The buttons say Next and Throw out."> | <img src="docs/cable.jpg" alt="The lift falls in red light. A white marker slides along a bar with a green part. The button says: Stop the lift."> | <img src="docs/dark.jpg" alt="A dark lift full of passengers. One pair of eyes glows."> |
+| The lamp turned red. Look at them one by one, then throw it out. | The cable snapped. Tap while the marker is in the green. | Somebody extra got in. Tap the glowing eyes. |
 
-- **Three mistakes end the ride.** Fill the lift and everybody gets out safely. You win back a heart, and the next lift is faster.
+- **The game will not tell you what to do** unless you ask. Tap **?** or press <kbd>H</kbd> for a hint. One also appears if you are clearly stuck. A hint says how to tell, never who is who.
+- **Three mistakes end the ride.** Fill the lift and everybody gets out safely. The first two lifts give you back a heart. After that, only a lift without a mistake does.
+- **Take one of two things with you** after every full lift, such as slower monsters or one more heart.
 - **Every five right in a row** raises your points, up to 5×.
 - **Shut the doors at the last second** for extra points, if you dare.
 - **Six different lifts**, each with its own floors. New monsters join as you go.
-- **Look for the helpers.** The nurse gives you a heart, the guard stops one monster, and the singer doubles your points.
+- **Look out for helpers.** The nurse gives you a heart, the guard stops one monster, and the singer doubles your points.
 - **Watch the eyes, and the hands.** Some monsters look like people. One waves: wait while its hand is up.
+- **How to tell a fake.** The mirror shows nothing, or something horrible. Their eyes turn black. On a computer there is more to check: everyone aboard is a suspect, some have no pulse, and some changed what they were wearing.
 - **Today's ride** is a new ride every day, the same for everyone. Come back tomorrow to keep your run of days going.
 
 ## What is out there
