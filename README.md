@@ -7,7 +7,7 @@
 
 **Let people in. Shut monsters out.** One button, three hearts, and it only gets faster.
 
-**[Play Capacity](https://srg-sphynx.github.io/Capacity/)** on a phone, tablet or computer. Nothing to install, no account, no ads. A ride takes two or three minutes.
+**[Play Capacity](https://srg-sphynx.github.io/Capacity/)** on a phone, tablet or computer. Nothing to install, no account, no ads. A ride takes about four minutes.
 
 <p align="center"><img src="docs/loop.gif" width="640" alt="The lift doors open. A person in a red coat hurries in, and something skinless sprints after them. The doors shut just in time."></p>
 
@@ -16,15 +16,23 @@
 
 ## How to play
 
-| Let them in | Shut them out | Lights out | One more go |
-|:--:|:--:|:--:|:--:|
-| <img src="docs/person.jpg" alt="A person walks down a hotel corridor. The game says: A person. Let them in."> | <img src="docs/monster.jpg" alt="A thing with five heads walks down a hospital corridor. The game says: Not a person. Tap to shut the doors!"> | <img src="docs/dark.jpg" alt="A dark lift full of passengers. One pair of eyes glows."> | <img src="docs/over.jpg" alt="The end of a ride: New best, 640. Play again."> |
-| People walk in by themselves. | Tap anywhere, or press <kbd>Space</kbd>. | Somebody extra got in. Tap the glowing eyes. | Three mistakes end the ride. |
+| Let them in | Shut them out | Push the claws out |
+|:--:|:--:|:--:|
+| <img src="docs/person.jpg" alt="A person walks down a hotel corridor. The game says: A person. Let them in."> | <img src="docs/monster.jpg" alt="A thing with five heads walks down a hospital corridor. The game says: Not a person. Tap to shut the doors!"> | <img src="docs/claws.jpg" alt="Clawed hands hold the lift doors apart. The game says: Something has the doors. Tap fast! The button says: Push!"> |
+| People walk in by themselves. | Tap anywhere, or press <kbd>Space</kbd>. | Shut the doors too late and it grabs them. Tap fast. |
 
-- **Fill the lift** and everybody gets out safely. You win back a heart, and the next lift is faster.
+| Stop the fall | Lights out | Take one with you |
+|:--:|:--:|:--:|
+| <img src="docs/cable.jpg" alt="The lift falls past a brick wall. The game says: The cable snapped! Tap in the green. A white marker slides along a bar with a green part."> | <img src="docs/dark.jpg" alt="A dark lift full of passengers. One pair of eyes glows."> | <img src="docs/choice.jpg" alt="A sunny lobby and two cards: Bouncer, which stops one monster in every lift, and Cool head, where a mistake only costs half your streak."> |
+| The cable snapped. Tap while the marker is in the green. | Somebody extra got in. Tap the glowing eyes. | Pick one of two after every full lift. |
+
+- **Three mistakes end the ride.** Fill the lift and everybody gets out safely. You win back a heart, and the next lift is faster.
 - **Every five right in a row** raises your points, up to 5×.
 - **Shut the doors at the last second** for extra points, if you dare.
-- **Watch the eyes.** From the third lift on, some monsters look like people.
+- **Six different lifts**, each with its own floors. New monsters join as you go.
+- **Look for the helpers.** The nurse gives you a heart, the guard stops one monster, and the singer doubles your points.
+- **Watch the eyes, and the hands.** Some monsters look like people. One waves: wait while its hand is up.
+- **Today's ride** is a new ride every day, the same for everyone. Come back tomorrow to keep your run of days going.
 
 ## What is out there
 

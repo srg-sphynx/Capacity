@@ -1,100 +1,177 @@
-// Quick ride: the game with one button. Let people in, shut monsters out, fill the lift. Three hearts, and it only gets faster.
+// Quick ride: the game with one button. Let people in, shut monsters out, fill the lift. It only gets faster.
+// There is never a second button. What changes is the moment: shut, hold the doors, catch the lift, find the eyes.
 // It borrows the lift, the crowd and the monsters from the full game but keeps its own short set of rules here.
 CAP.QUICK = {
-  need: [3, 5, 6, 8, 9, 10, 11], hearts: 3, step: 5, most: 5, // people to fill the lift, hearts, right answers for each extra multiplier, highest multiplier
+  need: [3, 5, 6, 7, 8, 9, 10, 11], hearts: 3, step: 5, most: 5, // people to fill the lift, hearts, right answers for each extra multiplier, highest multiplier
   gentle: [1.5, 1.25], // monsters take this much longer in the first lifts
-  points: { person: 10, shut: 10, close: 25, eyes: 50, home: 5 },
-  // what each lift adds to the ones before it
-  kinds: [['long', 'runner', 'many'], ['tall'], ['bent', 'portrait'], ['backward', 'smiler']], grim: ['widow', 'priest', 'pianist', 'blind', 'guard'], // the plainest monsters first; people in black stay away until lift 4
-  floors: [['hotel', 'ward'], ['service', 'office'], ['school', 'archive'], ['mall', 'hotel'], ['flood', 'ward'], ['wrong', 'service']],
-  tips: { person: 'A person. Let them in.', mon: 'Not a person. {Tap} to shut the doors!', chase: 'Let them in, then shut the doors!', eyes: 'Black eyes. Not a person!', dark: 'Somebody extra got in. {Pick} the glowing eyes!' },
+  points: { person: 10, shut: 10, close: 25, brink: 50, held: 30, brake: 30, eyes: 50, home: 5, spare: 50 },
+  close: -2.3, brink: -1.5, grab: -.95, // how near a monster is when the doors start to shut: extra points, more points, or claws in the doors
+  // each lift has its own floors, and some have their own light
+  lifts: [{ name: 'The front lift', floors: ['hotel', 'ward'] }, { name: 'The service lift', floors: ['service', 'office'] }, { name: 'The school lift', floors: ['school', 'archive'] }, { name: 'The dark lift', floors: ['hotel', 'mall'], dark: 1 }, { name: 'The flooded lift', floors: ['flood', 'ward'] }, { name: 'The wrong lift', floors: ['wrong', 'service'] }],
+  // what each lift adds to the ones before it: visitors, monsters, and trouble between floors
+  deck: [['person', 'person', 'person', 'mon', 'mon', 'mon'], ['chase', 'group'], ['eyes'], ['waver', 'chase'], ['eyes', 'group']],
+  kinds: [['long', 'runner', 'many'], ['tall', 'bent'], ['portrait', 'crawler'], ['backward', 'smiler'], ['still', 'porter']], trouble: ['pry', 'dark', 'brake'], // one of these from lift 2, in this order, then two at random
+  grim: ['widow', 'priest', 'pianist', 'blind'], // people in black stay away until lift 5
+  // one passenger in every lift from the second is worth having. They always do what they say
+  helpers: { nurse: 'The nurse gives you a heart.', guard: 'The guard stops one monster.', singer: 'The singer doubles your points.' },
+  // one of two after every full lift. max: how often it can be taken in a ride
+  perks: {
+    heart: { name: 'Spare heart', text: 'One more heart, right now.', max: 2 }, slow: { name: 'Sticky floors', text: 'Monsters are slower.', max: 3 }, nerve: { name: 'Steel nerves', text: 'Close calls count from further away.', max: 1 }, tips: { name: 'Tip jar', text: 'Every person is worth 5 more.', max: 3 },
+    bouncer: { name: 'Bouncer', text: 'Stops one monster in every lift.', max: 1 }, hands: { name: 'Steady hands', text: 'Snapped cables, jammed doors and blackouts are easier.', max: 1 }, short: { name: 'Short queue', text: 'Lifts fill up one person sooner.', max: 2 }, cool: { name: 'Cool head', text: 'A mistake only costs half your streak.', max: 1 },
+  },
+  tips: { person: 'A person. Let them in.', mon: 'Not a person. {Tap} to shut the doors!', chase: 'Let them in, then shut the doors!', eyes: 'Black eyes. Not a person!', dark: 'Somebody extra got in. {Pick} the glowing eyes!', waver: 'Hand up? Wait. Hand down? {Tap}!', pry: 'Something has the doors. {Tap} fast!', brake: 'The cable snapped! {Tap} in the green.' },
+  ranks: [[0, 'New hire'], [20, 'Lift operator'], [60, 'Night porter'], [140, 'Head porter'], [300, 'Caretaker'], [600, 'Night manager'], [1200, 'Owner of the building']], // by people let in, over every ride
 };
-CAP.brag = r => `I scored ${r.score} in Capacity and got ${r.people} ${r.people === 1 ? 'person' : 'people'} out alive. Can you beat it?`;
-CAP.quick = seed => {
-  const Q = CAP.QUICK, W = CAP.World, A = CAP.A, Game = CAP.Game, UI = CAP.UI, { clamp, damp, smooth, lerp } = CAP.V, { walkTo, stride, idle, wrap } = Game.kit, PI = Math.PI, r = CAP.rng(seed ?? (Math.random() * 1e9) | 0), D = CAP.Save.data, save = D.quick = { best: 0, games: 0, people: 0, lift: 1, seen: {}, ...D.quick };
+CAP.rank = n => { const R = CAP.QUICK.ranks, i = R.reduce((m, q, j) => n >= q[0] ? j : m, 0), next = R[i + 1]; return { name: R[i][1], next: next ? next[1] : '', left: next ? next[0] - n : 0, k: next ? +((n - R[i][0]) / (next[0] - R[i][0])).toFixed(3) : 1 }; };
+CAP.today = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+CAP.brag = r => `${r.day ? `Today’s ride in Capacity: ${r.score} points, lift ${r.lift}` : `I scored ${r.score} in Capacity and reached lift ${r.lift}`}. ${r.people} ${r.people === 1 ? 'person' : 'people'} let in, ${r.out} ${r.out === 1 ? 'monster' : 'monsters'} shut out. Can you beat it?`;
+// seed: a number for a known ride. day: today's date, for the ride that is the same for everyone
+CAP.quick = (seed, day = 0) => {
+  const Q = CAP.QUICK, W = CAP.World, A = CAP.A, Game = CAP.Game, UI = CAP.UI, { clamp, damp, smooth, lerp } = CAP.V, { walkTo, stride, idle, wrap } = Game.kit, PI = Math.PI; seed = day || (seed ?? (Math.random() * 1e9) | 0);
+  const r = CAP.rng(seed), D = CAP.Save.data, save = D.quick = { best: 0, games: 0, people: 0, lift: 1, seen: {}, ...D.quick }, today = save.day && save.day.id === day ? save.day.best : 0, target = day ? today : save.best;
   const mode = { name: 'Quick ride', rule: 'Let people in. Shut monsters out.', lamp: 1, torch: 0, limit: 1e9, speed: 1, fogMul: .45 };
-  const G = { key: 'quick', mode, r, aboard: [], vis: [], met: [], stains: [], timers: [], plan: [], idx: 0, phase: 'ride', rt: 0, cy: -7, doors: 0, turn: 0, yaw: 0, pitch: 0, scroll: 0, shake: 0, dip: 0, flick: 0, red: 0, press: 0, floor: 99, ev: null, br: null, ins: null,
-    score: 0, hearts: Q.hearts, streak: 0, lift: 1, got: 0, need: Q.need[0], people: 0, out: 0, tip: '', cursor: -1, stops: 0 };
-  const after = (t, f) => G.timers.push([t, f]), pace = () => Math.max(.5, 1 / (1 + .09 * (G.lift - 1) + .004 * G.stops)), easy = () => Q.gentle[G.lift - 1] || 1, times = () => Math.min(Q.most, 1 + Math.floor(G.streak / Q.step)), first = k => !save.seen[k], learn = k => { if (!save.seen[k]) { save.seen[k] = 1; CAP.Save.write(); } };
+  const G = { key: 'quick', mode, r, day, aboard: [], vis: [], met: [], stains: [], timers: [], plan: [], idx: 0, phase: 'ride', rt: 0, cy: -7, doors: 0, turn: 0, yaw: 0, pitch: 0, scroll: 0, shake: 0, dip: 0, flick: 0, red: 0, press: 0, floor: 99, ev: null, br: null, ins: null, jam: null,
+    score: 0, hearts: Q.hearts, max: Q.hearts, streak: 0, lift: 0, got: 0, need: 3, people: 0, out: 0, tip: '', cursor: -1, stops: 0, perks: {}, shield: 0, double: 0, slow: 0, left: [], fresh: new Set(), pick: null, why: '', by: '' };
+  const has = k => G.perks[k] || 0, after = (t, f) => G.timers.push([t, f]), pace = () => Math.max(.33, 1 / (1 + .16 * (G.lift - 1) + .004 * G.stops)), easy = () => (Q.gentle[G.lift - 1] || 1) * (1 + .12 * has('slow')), times = () => Math.min(Q.most, 1 + Math.floor(G.streak / Q.step)) * (G.double ? 2 : 1), first = k => !save.seen[k], learn = k => { if (!save.seen[k]) { save.seen[k] = 1; CAP.Save.write(); } };
   let pops = 0; const pop = (text, kind = '') => UI.push('pop', { id: ++pops, text, kind }), gain = (n, text, kind) => { n *= times(); G.score += n; pop(`${text ? text + ' ' : ''}+${n}`, kind); };
-  const right = () => { const was = times(); G.streak++; if (times() > was) { A.chime(); after(.35, () => pop(`${times()}× points`, 'up')); } };
-  const lose = why => { G.streak = 0; G.hearts--; G.countFlash = -1; pop(why, 'bad'); A.count(false); N.rumble(1, .5); };
+  const right = () => { const was = times(); G.streak++; if (times() > was) { A.chime(); after(.35, () => pop(`${times()}× points`, 'up')); } }, met = k => { if (CAP.NOTES[k] && !D.notes[k]) G.fresh.add(k); };
+  const noteOf = m => m.extra ? 'stow' : m.eyes ? 'turner' : m.kind, lose = why => { G.streak = has('cool') ? G.streak >> 1 : 0; G.hearts--; G.why = why; G.by = ''; G.countFlash = -1; pop(why, 'bad'); A.count(false); N.rumble(1, .5); };
 
   // ---- who comes next ----
-  const kinds = () => Q.kinds.slice(0, G.lift).flat(), floors = () => Q.floors[(G.lift - 1) % Q.floors.length]; let bag = [], last = '', floorNo = 0, darkAt = 0;
-  const deal = () => { // a shuffled hand, so there is never a long run of the same thing
-    if (!bag.length) { bag = ['person', 'person', 'person', 'mon', 'mon', 'mon']; if (G.lift > 1) bag.push('chase'); if (G.lift > 2) bag.push('eyes'); if (G.lift > 3) bag.push('group', 'eyes', 'chase'); r.shuffle(bag); if (G.stops < 2) bag = ['person', 'mon', 'person', 'mon', 'person', 'mon']; else for (const k of ['chase', 'eyes']) if (first(k) && bag.includes(k)) { bag.splice(bag.indexOf(k), 1); bag.unshift(k); break; } }
+  // every lift deals from its own shuffle, so today's ride brings everyone the same visitors in the same order
+  let deal, bag, last = '', floorNo, helper, trouble; const here = () => Q.lifts[(G.lift - 1) % Q.lifts.length], floors = () => here().floors, upTo = L => L.slice(0, G.lift).flat();
+  const nextLift = () => {
+    G.lift++; G.got = 0; G.double = 0; deal = CAP.rng(seed * 13 + G.lift * 7919); bag = []; floorNo = 0; G.need = Math.max(3, (Q.need[G.lift - 1] || 12) - has('short')); if (has('bouncer')) G.shield = Math.max(1, G.shield);
+    const dim = here().dark; mode.lamp = dim ? .2 : 1; mode.torch = dim ? 2.4 : 0; mode.fogMul = G.lift < 3 || dim ? .45 : .7;
+    helper = G.lift > 1 ? { role: G.lift === 2 ? 'guard' : deal.pick(Object.keys(Q.helpers)), n: deal.int(1, 2) } : null;
+    const T = Q.trouble, one = T[G.lift - 2], two = deal.shuffle(T.slice()).slice(0, 2); trouble = G.lift < 2 ? [] : one ? [[one, .45]] : [[two[0], .3], [two[1], .65]]; trouble = trouble.map(([k, at]) => [k, Math.max(k === 'dark' ? 3 : 1, Math.round(at * G.need))]);
+  };
+  const draw = () => { // a shuffled hand, so there is never a long run of the same thing
+    if (!bag.length) { bag = deal.shuffle(upTo(Q.deck)); if (G.lift === 1) bag = ['person', 'mon', 'person', 'mon', 'person', 'mon']; else if (!day) for (const k of ['chase', 'eyes', 'waver']) if (first(k) && bag.includes(k)) { bag.splice(bag.indexOf(k), 1); bag.unshift(k); break; } }
     return bag.shift();
   };
-  const card = () => { if (G.got >= G.need) return { type: 'home', theme: 'lobby', seed: 5, note: null, home: true }; const type = deal(), F = floors(); return { type, theme: F[floorNo++ % F.length], seed: r.int(1, 9999), note: null }; };
-  const kind = () => { const K = kinds().filter(k => k !== last); return last = r.pick(K); };
-  const person = (z, t, o = {}) => { const used = new Set(['dog', ...(G.lift < 4 ? Q.grim : []), ...G.aboard.map(p => p.role)]), p = CAP.makePerson(r, used); Object.assign(p, { type: 'human', z, speed: -z / (t * pace()), x: r.range(-.2, .2), ph: 0 }, o); G.vis.push(p); return p; };
-  const monster = (k, z, t, o = {}) => { const m = { type: 'mon', kind: k, z, speed: -z / (t * pace() * easy()), x: 0, rot: 0, ph: 0, t: r() * 9, ...o }; if (k === 'portrait') m.side = r.pick([-1, 1]); G.vis.push(m); return m; };
+  const card = () => {
+    if (G.got >= G.need) return { type: 'home', theme: 'lobby', seed: 5, note: null, home: true }; const F = floors(), type = draw(), theme = F[floorNo++ % F.length], s = { type, theme, seed: deal.int(1, 9999), note: null };
+    if (type === 'mon') { const K = upTo(Q.kinds).concat(theme === 'flood' ? ['drowned', 'drowned', 'drowned'] : []).filter(k => k !== last); last = s.kind = deal.pick(K); } if (type === 'person' && helper && helper.n-- <= 0) { s.role = helper.role; helper = null; } return s;
+  };
+  const person = (z, t, o = {}, role) => { const used = new Set(['dog', ...Object.keys(Q.helpers), ...(G.lift < 5 ? Q.grim : []), ...G.aboard.map(p => p.role)]), p = CAP.makePerson(r, used, role); Object.assign(p, { type: 'human', z, speed: -z / (t * pace()), x: r.range(-.2, .2), ph: 0 }, o); G.vis.push(p); return p; };
+  const monster = (k, z, t, o = {}) => { const m = { type: 'mon', kind: k, z, speed: -z / (t * pace() * easy()), x: 0, rot: 0, ph: 0, t: r() * 9, ...o }; if (k === 'portrait') m.side = r.pick([-1, 1]); if (k === 'crawler') m.noShadow = true; if (k === 'drowned') Object.assign(m, { y: -1.75, hidden: true, noShadow: true }); if (k === 'still' || k === 'porter') m.hop = .5; G.vis.push(m); return m; };
   const arrive = { // seconds are how long the walk to the doors takes
-    person() { person(-7, 2.1); }, group() { person(-6, 2); person(-8.4, 2.8); }, mon() { const k = kind(); monster(k, k === 'runner' ? -11 : -8, k === 'runner' ? 1.9 : 2.5); },
+    person(s) { person(-7, 2.1, {}, s.role); }, group() { person(-6, 2); person(-8.4, 2.8); },
+    mon(s) { if (G.left.length && !day && G.lift > 1 && r.chance(.6)) { const p = G.left.shift(); after(.5, () => pop('You left them behind', 'bad')); return monster('returned', -7.5, 2.8, { d: p.d }); } const k = s.kind; monster(k, k === 'runner' ? -11 : -8, k === 'runner' ? 1.9 : 2.5); },
     chase() { person(-6.5, 1.9); monster(G.lift > 2 && r.chance(.4) ? 'crawler' : 'runner', -11, 3.1); },
-    eyes() { const p = person(-7, 2.2); Object.assign(p, { type: 'mon', kind: 'person', eyes: 1, blackEyes: true, stareLock: 1, mute: 1 }); }, home() { },
+    eyes() { const p = person(-7, 2.2); Object.assign(p, { type: 'mon', kind: 'person', eyes: 1, blackEyes: true, stareLock: 1, mute: 1 }); },
+    waver() { monster('waver', -4.3, 1, { wt: 0, wave: 1, x: .1 }); }, home() { },
   };
   const slot = L => L.find(i => !G.aboard.some(p => p.slot === i)), side = p => p.x >= 0 ? 1 : -1;
 
   // ---- the ride ----
   const shown = () => { const s = G.plan[0]; W.setCorridor(s.theme, s.seed, s.note); G.dawn = s.home ? 1 : 0; };
-  const go = () => { G.phase = 'ride'; G.rt = 0; G.swap = false; G.ev = null; G.br = null; G.tip = ''; G.stops++; G.from = G.floor; G.floor -= r.int(1, 3); if (G.floor < 1 && G.from >= 1) G.floor = 99; G.plan = [card()]; G.plan.push({ theme: floors()[floorNo % 2] }); G.lampOut = null; mode.fogMul = G.lift < 3 ? .45 : .7; };
+  const go = () => { G.phase = 'ride'; G.rt = 0; G.swap = false; G.ev = null; G.br = null; G.jam = null; G.grab = null; G.tip = ''; G.stops++; G.from = G.floor; G.floor -= r.int(1, 3); if (G.floor < 1 && G.from >= 1) G.floor = 99; G.plan = [card()]; G.plan.push({ theme: floors()[floorNo % 2] }); G.lampOut = null; };
   const shut = () => { if (G.phase === 'open') { G.phase = 'closing'; G.pt = 0; } };
-  const board = p => { p.slot = slot(W.ORDER) ?? 0; p.walk = [[side(p) * .75, .7], [side(p) * 1.15, 1.7], [side(p) * 1.15, 2.4], W.SLOTS[p.slot].slice()]; G.vis.splice(G.vis.indexOf(p), 1); G.aboard.push(p); G.got++; G.people++; learn('person'); right(); gain(Q.points.person, '', 'ok'); A.count(true); G.tip = G.vis.length && first('chase') ? '{Tap} now!' : ''; if (!G.vis.length) shut(); };
-  const caught = m => { G.phase = 'breach'; G.turnedAt = G.yaw > .5; G.turn = G.turnedAt ? 1 : 0; G.tip = ''; G.ev = null; G.br = { t: 0, mon: { ...m, reveal: 1 }, v: [], dead: false, turned: G.turnedAt }; A.hit(); after(.15, () => A.scream(1)); G.shake = 1; UI.clear(); };
+  const help = { nurse() { if (G.hearts < G.max) { G.hearts++; pop('+1 heart', 'hot'); } else gain(Q.points.spare, 'Full hearts', 'hot'); }, guard() { G.shield++; pop('The guard is with you', 'hot'); }, singer() { G.double = 1; pop('Double points!', 'hot'); } };
+  const board = p => { p.slot = slot(W.ORDER) ?? 0; p.walk = [[side(p) * .75, .7], [side(p) * 1.15, 1.7], [side(p) * 1.15, 2.4], W.SLOTS[p.slot].slice()]; G.vis.splice(G.vis.indexOf(p), 1); G.aboard.push(p); G.got++; G.people++; learn('person'); right(); gain(Q.points.person + 5 * has('tips'), '', 'ok'); A.count(true); if (help[p.role]) { learn(p.role); A.bell(); after(.3, help[p.role]); } G.tip = G.vis.length && first('chase') ? '{Tap} now!' : ''; if (!G.vis.length) shut(); };
+  // something reached you. A guard or a bouncer takes the blow if you have one
+  const hurt = (m, why) => {
+    met(noteOf(m)); G.ev = null; G.jam = null; G.grab = null; G.held = null; G.tip = ''; if (m.extra) { const i = G.aboard.findIndex(p => p.id === m.id); if (i >= 0) G.aboard.splice(i, 1); A.power(true); }
+    if (G.shield > 0) { G.shield--; const g = G.aboard.findIndex(p => p.role === 'guard'); if (g >= 0) { const p = G.aboard.splice(g, 1)[0]; G.stains.push({ x: p.x, z: p.z, r: r() * 6, s: .8 }); } pop(g >= 0 ? 'The guard stopped it' : 'The bouncer stopped it', 'hot'); A.scream(.5); A.slam(); G.shake = 1.1; G.flick = .4; G.dip = .2; G.turn = 0; G.vis = G.vis.filter(v => v.type === 'human'); G.vis.forEach(v => { v.shut = 1; }); if (G.phase !== 'ride') { G.doors = Math.min(G.doors, .5); G.phase = 'closing'; G.pt = 0; } else G.doors = 0; return; }
+    lose(why); G.by = noteOf(m); G.phase = 'breach'; G.turnedAt = G.yaw > .5; G.turn = G.turnedAt ? 1 : 0; G.br = { t: 0, mon: { ...m, hidden: false, y: 0, reveal: 1 }, v: [], dead: false, turned: G.turnedAt }; A.hit(); after(.15, () => A.scream(1)); G.shake = 1; UI.clear();
+  };
   const press = () => {
-    if (G.ev) { if (G.cursor >= 0) choose(line()[G.cursor]); return; } if (G.phase !== 'open') return; G.press = 1; A.click(); N.rumble(.4, .08);
-    const P = G.vis.filter(v => v.type === 'human'), far = P.filter(v => v.z < -1.5), M = G.vis.filter(v => v.type === 'mon'); for (const p of P) if (!far.includes(p)) p.dash = true;
-    if (far.length) { far.forEach(p => { p.shut = 1; }); G.wrong = 'That was a person'; } else if (M.length) { const m = M.sort((a, b) => b.z - a.z)[0]; G.held = m; learn(m.eyes ? 'eyes' : G.plan[0].type === 'chase' ? 'chase' : 'mon'); right(); m.z > -2.3 && !m.eyes ? gain(Q.points.close, 'Close!', 'hot') : gain(Q.points.shut, '', 'ok'); G.out++; if (m.eyes) A.turn(); }
+    const e = G.ev; if (G.phase === 'choice') return G.cursor < 0 ? move(1) : choosePerk(G.cursor); if (G.jam) { G.jam.n++; A.thud(.5); G.press = 1; G.shake = Math.max(G.shake, .35); N.rumble(.3, .05); return; } if (e && e.type === 'brake') return pull(e); if (e) { if (G.cursor >= 0) choose(line()[G.cursor]); return; }
+    if (G.phase !== 'open') return; const P = G.vis.filter(v => v.type === 'human'), far = P.filter(v => v.z < -1.5), M = G.vis.filter(v => v.type === 'mon').sort((a, b) => b.z - a.z), m = M[0];
+    if (m && m.kind === 'waver' && m.wave > .5) { if (first('waver')) return A.buzz(); m.rush = 1; A.scream(.6); G.flick = .4; G.tip = ''; return; } // it wanted you to look away
+    G.press = 1; A.click(); N.rumble(.4, .08); for (const p of P) if (!far.includes(p)) p.dash = true;
+    if (far.length) { far.forEach(p => { p.shut = 1; G.left.push(p); }); G.wrong = help[far[0].role] ? `That was ${far[0].label}` : 'That was a person'; } else if (m) {
+      G.held = m; met(noteOf(m)); learn(m.eyes ? 'eyes' : m.kind === 'waver' ? 'waver' : G.plan[0].type === 'chase' ? 'chase' : 'mon'); right(); G.out++; if (m.eyes) A.turn(); const near = !m.eyes && m.kind !== 'waver', P = Q.points;
+      if (near && G.lift > 1 && m.z > Q.grab) G.grab = m; else if (near && m.z > Q.brink) { gain(P.brink, 'So close!', 'hot'); G.slow = .42; } else if (near && m.z > Q.close - .9 * has('nerve')) gain(P.close, 'Close!', 'hot'); else gain(P.shut, '', 'ok');
+    }
     G.tip = ''; shut();
   };
 
+  // ---- claws in the doors: press fast ----
+  const jam = (mon, seen) => { const k = CAP.WARDROBE[mon.kind], n = Math.min(13, 6 + G.lift) * (has('hands') ? .65 : 1); G.jam = { mon, n: 0, need: seen ? Math.round(n) : 6, t: 0, max: seen ? 4 : 14, force: 1, look: k ? { skin: k.d.skin, rot: 1 } : null }; A.slam(); A.scream(.5); G.shake = .8; if (!seen) G.tip = Q.tips.pry; };
+  const jamTick = (dt, done) => { const j = G.jam; j.t += dt; j.n = Math.max(0, j.n - dt * 1.2); j.force = 1 + j.t * .3; G.doors = damp(G.doors, clamp(.17 - j.n / j.need * .13 + j.t * .008, .02, .24), 12, dt); G.shake = Math.max(G.shake, .22); if (j.n >= j.need - .5) { learn('pry'); G.doors = 0; G.jam = null; G.tip = ''; A.slam(); A.scream(.45); G.shake = .9; right(); gain(Q.points.held, 'Held!', 'hot'); done(); } else if (j.t > j.max) hurt(j.mon, 'It got in'); };
+
+  // ---- the cable snaps: press while the marker is in the green ----
+  const snap = () => { const f = first('brake'); G.ev = { type: 'brake', t: 0, ph: -PI / 2, pos: 0, miss: 0, floor: G.floor, sp: (f ? 1.5 : Math.min(3.4, 1.9 + .13 * G.lift)), c: r.range(.38, .74), w: (f ? .3 : .24) * (has('hands') ? 1.5 : 1), max: f ? 1e9 : 7 }; A.snap(); G.shake = 1.2; if (f) G.tip = Q.tips.brake; };
+  const pull = e => { if (e.t < .35) return; G.press = 1; if (Math.abs(e.pos - e.c) <= e.w / 2) { learn('brake'); G.ev = null; G.floor = e.floor; G.tip = ''; A.brake(true); G.shake = 1.3; right(); gain(Q.points.brake, 'It holds!', 'hot'); return; } A.brake(false); G.shake = 1; e.sp *= 1.08; if (++e.miss > 2) crash(e); else pop('Missed', 'bad'); };
+  const crash = e => { G.ev = null; G.floor = e.floor; G.tip = ''; A.slam(); A.thud(2); G.shake = 2; G.dip = 1; lose('The lift hit hard'); if (G.hearts <= 0) { G.stopped = 1; after(1.1, end); } };
+
   // ---- lights out: one passenger too many, and only their eyes show ----
   const line = () => G.aboard.filter(p => !p.walk).sort((a, b) => b.x - a.x);
-  const dark = () => { const s = slot(r.shuffle([0, 1, 2, 3])); if (s == null) return false; const used = new Set(['dog', 'child', 'old', ...G.aboard.map(p => p.role)]), p = CAP.makePerson(r, used), q = W.SLOTS[s]; Object.assign(p, { slot: s, x: q[0], z: q[1], rot: PI, extra: 1, shine: 0 }); G.aboard.push(p); G.ev = { type: 'dark', t: 0, max: 4.6 * Math.max(.6, pace()), p }; G.turn = 1; G.cursor = -1; A.power(false); after(.5, () => A.whisper(4)); return true; };
-  const choose = p => { const e = G.ev; if (!e || e.done || e.t < .5 || !p) return; const x = e.p; e.done = 1; G.tip = ''; if (p !== x) { lose('Wrong one'); G.aboard.splice(G.aboard.indexOf(x), 1); return caught({ ...x, type: 'mon', kind: 'person' }); } learn('dark'); right(); gain(Q.points.eyes, 'Got it!', 'hot'); G.out++; G.ev = null; x.shine = 0; x.reveal = 1; x.reach = 1; A.power(true); A.scream(.5); G.shake = .8; after(.55, () => { A.slam(); G.dip = .3; G.flick = .4; const i = G.aboard.indexOf(x); if (i >= 0) G.aboard.splice(i, 1); G.stains.push({ x: x.x, z: x.z, r: r() * 6, s: .8 }); G.turn = 0; }); };
-  const tap = (x, y) => { if (!G.ev) return press(); let best = null, bd = Math.max(46, CAP.R.ch * .085); for (const p of line()) { const h = CAP.R.project([p.x, (p.d.h || 1.7) * .93, p.z]); if (!h) continue; const d = Math.hypot(h[0] - x, (h[1] - y) * .7); if (d < bd) { bd = d; best = p; } } choose(best); };
-  const move = d => { if (!G.ev) return; const n = line().length; G.cursor = G.cursor < 0 ? (d > 0 ? 0 : n - 1) : (G.cursor + d + n) % n; A.click(); };
+  const dark = () => { const s = slot(r.shuffle([0, 1, 2, 3])); if (s == null) return false; const used = new Set(['dog', 'child', 'old', ...Object.keys(Q.helpers), ...G.aboard.map(p => p.role)]), p = CAP.makePerson(r, used), q = W.SLOTS[s]; Object.assign(p, { slot: s, x: q[0], z: q[1], rot: PI, extra: 1, shine: 0 }); G.aboard.push(p); G.ev = { type: 'dark', t: 0, max: 4.6 * Math.max(.6, pace()) * (has('hands') ? 1.5 : 1), p }; G.turn = 1; G.cursor = -1; A.power(false); after(.5, () => A.whisper(4)); };
+  const choose = p => {
+    const e = G.ev; if (!e || e.type !== 'dark' || e.done || e.t < .5 || !p) return; const x = e.p; e.done = 1; G.tip = ''; if (p !== x) return hurt({ ...x, type: 'mon', kind: 'person' }, 'Wrong one');
+    learn('dark'); met('stow'); right(); gain(Q.points.eyes, 'Got it!', 'hot'); G.out++; G.ev = null; x.shine = 0; x.reveal = 1; x.reach = 1; A.power(true); A.scream(.5); G.shake = .8; after(.55, () => { A.slam(); G.dip = .3; G.flick = .4; const i = G.aboard.indexOf(x); if (i >= 0) G.aboard.splice(i, 1); G.stains.push({ x: x.x, z: x.z, r: r() * 6, s: .8 }); if (G.stains.length > 9) G.stains.shift(); G.turn = 0; });
+  };
+  const start = { dark, brake: snap, pry() { G.ev = { type: 'pry', t: 0 }; jam({ kind: 'runner', type: 'mon', x: 0, z: -.5, t: 0 }, !first('pry')); } };
 
-  const end = () => { G.phase = 'end'; G.br = null; G.vis = []; G.lampOut = null; const rec = G.score > save.best, was = save.best; save.games++; save.people += G.people; save.lift = Math.max(save.lift, G.lift); if (rec) save.best = G.score; CAP.Save.write(); G.result = { won: false, score: G.score, best: save.best, record: rec && was > 0, first: !was, short: rec ? 0 : was - G.score, people: G.people, out: G.out, lift: G.lift }; UI.push('over', G.result); UI.show('over'); if (rec && was) A.win(); };
+  // ---- a full lift: take one of two things along ----
+  const offer = () => { const L = CAP.rng(seed * 17 + G.lift * 101).shuffle(Object.keys(Q.perks).filter(k => has(k) < Q.perks[k].max)).slice(0, 2); if (L.length < 2) return leave(); G.pick = L; G.phase = 'choice'; G.pt = 0; G.cursor = -1; }, leave = () => { G.phase = 'closing'; G.pt = 0; };
+  const choosePerk = i => { const k = G.pick && G.pick[i]; if (!k || G.pt < .45) return; G.perks[k] = has(k) + 1; if (k === 'heart') { G.max++; G.hearts++; } G.pick = null; G.cursor = -1; A.bell(); pop(Q.perks[k].name, 'hot'); leave(); };
+
+  const tap = (x, y) => { if (G.phase === 'choice') return; if (!G.ev || G.ev.type !== 'dark') return press(); let best = null, bd = Math.max(46, CAP.R.ch * .085); for (const p of line()) { const h = CAP.R.project([p.x, (p.d.h || 1.7) * .93, p.z]); if (!h) continue; const d = Math.hypot(h[0] - x, (h[1] - y) * .7); if (d < bd) { bd = d; best = p; } } choose(best); };
+  const move = d => { const n = G.phase === 'choice' ? 2 : G.ev && G.ev.type === 'dark' ? line().length : 0; if (!n) return; G.cursor = G.cursor < 0 ? (d > 0 ? 0 : n - 1) : (G.cursor + d + n) % n; A.click(); };
+
+  const end = () => {
+    if (G.phase === 'end') return; G.phase = 'end'; G.br = null; G.ev = null; G.jam = null; G.vis = []; G.lampOut = null; const rec = G.score > target, was = CAP.rank(save.people).name; save.games++; save.people += G.people; save.lift = Math.max(save.lift, G.lift); save.best = Math.max(save.best, G.score);
+    if (day) { const y = new Date(Math.floor(day / 10000), Math.floor(day / 100) % 100 - 1, day % 100 - 1), d = save.day; save.day = d && d.id === day ? { ...d, best: Math.max(d.best, G.score) } : { id: day, best: G.score, run: d && d.id === CAP.today(y) ? d.run + 1 : 1 }; }
+    for (const k of G.fresh) D.notes[k] = 1; CAP.Save.write(); CAP.Save.feats(); const rank = CAP.rank(save.people);
+    G.result = { won: false, score: G.score, best: day ? save.day.best : save.best, record: rec && target > 0, first: !target, short: rec ? 0 : target - G.score, people: G.people, out: G.out, lift: G.lift, day, run: day ? save.day.run : 0, by: G.by ? CAP.NOTES[G.by][0] : '', why: G.why, fresh: [...G.fresh].map(k => CAP.NOTES[k][0]), rank, up: rank.name !== was }; UI.push('over', G.result); UI.show('over'); if (rec && target) A.win();
+  };
 
   // ---- every frame ----
   const visitors = dt => {
-    const door = G.phase === 'closing';
+    const door = G.phase === 'closing', type = G.plan[0].type;
     for (const v of G.vis.slice()) {
-      v.t = (v.t || 0) + dt;
+      if (!['open', 'closing'].includes(G.phase)) return; v.t = (v.t || 0) + dt;
       if (v.type === 'human') { if (v.shut) { v.z < -.8 ? (v.z += v.speed * 1.2 * dt, v.z = Math.min(v.z, -.8), stride(v, 2.6, dt)) : idle(v, dt); v.up = damp(v.up || 0, .8, 8, dt); continue; } const sp = v.dash ? 5.5 : v.speed; v.z += sp * dt; v.x *= 1 - Math.min(1, dt * (v.z > -2 ? 2 : .2)); stride(v, sp, dt); if (v.z > .3) board(v); continue; }
-      const wait = !door && ((v.eyes && first('eyes') && v.z > -.8) || (first('mon') && !v.eyes && !G.vis.some(q => q.type === 'human') && v.z > -3.4) || (first('chase') && G.plan[0].type === 'chase' && v.z > -3.4));
-      if (v.eyes) { if (door) { v.reveal = damp(v.reveal || 0, 1, 9, dt); idle(v, dt); continue; } if (v.z < -.75) { v.z += v.speed * dt; stride(v, v.speed, dt, true); } else { if (!v.asked) { v.asked = 1; A.voice(v.d.fem ? 1.5 : .9, 5, .06); v.wait = 0; } v.talk = v.wait < .7 ? 1 : 0; v.wait += dt; idle(v, dt); if (!wait && v.wait > 1.9 * pace() * easy() + .4) { lose('It got in'); return caught(v); } } continue; }
-      if (v.kind === 'tall') G.lampOut = v.z + 1.4; if (v.kind === 'portrait') v.x = lerp(v.side * .7, 0, smooth(1 + v.z / 1.6)); if (!v.roar && v.z > -5) { v.roar = 1; v.kind === 'smiler' || v.kind === 'portrait' ? A.whisper(4) : A.growl(.3); }
-      if (wait) { idle(v, dt); v.near = clamp(1 + v.z / 3.2); continue; } v.z += v.speed * dt; stride(v, v.speed, dt); v.near = clamp(1 + v.z / (v.kind === 'smiler' ? 6 : 3.2));
-      if (door) v.z = Math.min(v.z, -.5); else if (v.z > -.25) { lose('It got in'); return caught(v); }
+      const wait = !door && ((v.eyes && first('eyes') && v.z > -.8) || (first('mon') && !v.eyes && !G.vis.some(q => q.type === 'human') && v.z > -3.4) || (first('chase') && type === 'chase' && v.z > -3.4));
+      if (v.eyes) { if (door) { v.reveal = damp(v.reveal || 0, 1, 9, dt); idle(v, dt); continue; } if (v.z < -.75) { v.z += v.speed * dt; stride(v, v.speed, dt, true); } else { if (!v.asked) { v.asked = 1; A.voice(v.d.fem ? 1.5 : .9, 5, .06); v.wait = 0; } v.talk = v.wait < .7 ? 1 : 0; v.wait += dt; idle(v, dt); if (!wait && v.wait > 1.9 * pace() * easy() + .4) return hurt(v, 'It got in'); } continue; }
+      if (v.kind === 'waver') { // hand up: it steps closer, and shutting the doors sets it off. Hand down: shut them
+        if (v.rush) { v.wave = damp(v.wave, 0, 10, dt); v.near = damp(v.near || 0, 1, 9, dt); v.z += 13 * dt; v.x = damp(v.x, 0, 6, dt); stride(v, 6, dt); if (v.z > -.45) return hurt(v, 'Its hand was up'); continue; }
+        if (door) { v.wave = damp(v.wave, 0, 9, dt); idle(v, dt); continue; } const L = .55 + .45 * pace(); v.wt += dt / L; const up = v.wt % 2.5 < 1.3; v.wave = damp(v.wave, up ? 1 : 0, 12, dt); if (up && !v.was && v.wt > 1) { v.step = first('waver') && v.z > -3.2 ? 0 : 1; A.creak(); } v.was = up; if (v.step > 0) { const d = Math.min(v.step, 3.2 * dt); v.step -= d; v.z += d; stride(v, 2, dt); } else idle(v, dt); v.near = clamp(1 + v.z / 4); if (v.z > -.9) return hurt(v, 'It got in'); continue;
+      }
+      if (v.kind === 'tall') G.lampOut = v.z + 1.4; if (v.kind === 'portrait') v.x = lerp(v.side * .7, 0, smooth(1 + v.z / 1.6)); if (!v.roar && v.z > -5) { v.roar = 1; ['smiler', 'portrait', 'still', 'porter'].includes(v.kind) ? A.whisper(4) : A.growl(.3); }
+      if (v.kind === 'drowned') { G.rip = (G.rip || 0) - dt; if (G.rip < 0 && v.y < -.1) { G.rip = .16; (G.ripples = G.ripples || []).push({ x: v.x + r.range(-.15, .15), z: v.z, r: .3, a: .6 }); } if (v.hidden && v.z > -6.6) { v.hidden = false; A.step(.7, 0, 1); } v.y = -1.75 * smooth((-v.z - 4.2) / 2.4); }
+      if (wait) { idle(v, dt); v.near = clamp(1 + v.z / 3.2); continue; }
+      if (v.hop) { v.hopT = (v.hopT ?? .25) - dt; if (v.hopT < 0 && !door) { v.hopT = v.hop * pace(); v.z += v.speed * v.hopT; v.pose = (v.pose || 0) + 1.7; G.flick = .16; G.black = .1; A.step(.3, 0, 2); } } else { v.z += v.speed * dt; stride(v, v.speed, dt); }
+      v.near = clamp(1 + v.z / (v.kind === 'smiler' ? 6 : 3.2)); if (door) v.z = Math.min(v.z, -.5); else if (v.z > -.25) return hurt(v, 'It got in');
     }
   };
-  const tick = dt => {
-    G.pt = (G.pt || 0) + dt; G.press = Math.max(0, G.press - dt * 5); G.shake = Math.max(0, G.shake - dt * 1.7); G.dip = Math.max(0, G.dip - dt); G.yaw = damp(G.yaw, G.turn, 11, dt); if (Math.abs(G.yaw - G.turn) < .002) G.yaw = G.turn;
-    for (const q of G.timers.slice()) if ((q[0] -= dt) < 0) { G.timers.splice(G.timers.indexOf(q), 1); q[1](); }
+  const closed = () => { G.doors = 0; G.held = null; if (G.wrong) { A.bang(.5); lose(G.wrong); G.wrong = ''; } if (G.plan[0].home) { nextLift(); pop(`Lift ${G.lift}. ${here().name}`, 'lift'); } G.hearts > 0 ? go() : end(); };
+  const tick = real => {
+    let dt = real; if (G.slow > 0) { G.slow -= real; dt *= .28; } G.pt = (G.pt || 0) + dt; G.press = Math.max(0, G.press - dt * 5); G.shake = Math.max(0, G.shake - dt * 1.7); G.dip = Math.max(0, G.dip - dt); G.yaw = damp(G.yaw, G.turn, 11, dt); if (Math.abs(G.yaw - G.turn) < .002) G.yaw = G.turn;
+    for (const q of G.timers.slice()) if ((q[0] -= dt) < 0) { G.timers.splice(G.timers.indexOf(q), 1); q[1](); } if (G.phase === 'end') return A.update(dt, { moving: false, speed: 0, tension: 0, music: .6, sour: 0 });
     for (const p of G.aboard) { p.t = (p.t || 0) + dt; if (p.walk && !p.off) { if (walkTo(p, ...p.walk[0], 3.1, dt)) { p.walk.shift(); if (!p.walk.length) p.walk = null; } continue; } if (p.off) continue; idle(p, dt); p.rot += wrap(PI - p.rot) * Math.min(1, dt * 6); p.hy = damp(p.hy || 0, p.shine || p.reveal ? wrap(Math.atan2(-.1 - p.x, 1.25 - p.z) - p.rot) : Math.sin(p.t * .43 + p.id * 2) * .42, 6, dt); if (p.shine || p.reveal) p.stareLock = 1; }
-    const st = G.plan[0], e = G.ev, T = .55, B = .62;
+    const st = G.plan[0], e = G.ev, T = .55, B = .62, fall = e && e.type === 'brake'; G.red = damp(G.red, fall ? 1 : 0, fall ? 12 : 5, dt);
     if (G.phase === 'ride') {
-      if (e) { e.t += dt; e.p.shine = clamp((e.t - .45) * 3) * (G.lift > 4 && e.t % 1.5 > 1 ? 0 : 1); if (e.t > .6 && first('dark')) G.tip = Q.tips.dark; if (e.t > e.max && !first('dark') && !e.done) { e.done = 1; lose('Too slow'); G.aboard.splice(G.aboard.indexOf(e.p), 1); caught({ ...e.p, type: 'mon', kind: 'person' }); } }
-      else if (G.lift > 2 && G.got > 2 && darkAt !== G.lift && G.swap && !st.home && G.rt < T + .15 && !G.aboard.some(p => p.walk)) { darkAt = G.lift; dark(); }
-      else if (!G.turn && G.yaw < .25) G.rt += dt; G.scroll += dt * (e ? .5 : 4.2); G.speed = e ? .15 : 1.2;
-      if (G.rt < T && !G.swap) { const k = G.rt / T; G.cy = 7 * k * k; G.showing = G.from; } else if (!G.swap) { G.swap = true; G.cy = -7; G.vis = []; shown(); } else { G.cy = -7 * (1 - Math.sin(clamp((G.rt - T) / B) * PI / 2)); if (G.rt > T + B) { G.cy = 0; G.phase = 'opening'; G.pt = 0; A.ding(); arrive[st.type](); G.outT = .35; } }
-    } else if (G.phase === 'opening') { G.doors = smooth(G.pt / .42); if (G.pt > .42) { G.doors = 1; G.phase = st.home ? 'home' : 'open'; G.pt = 0; if (st.home) { pop('Lift full!', 'full'); A.win(); } else { const k = st.type === 'group' ? 'person' : st.type; if (first(k) && Q.tips[k]) G.tip = Q.tips[k]; } } }
-    else if (G.phase === 'closing') { const hold = G.vis.some(v => v.dash); if (!(hold && G.doors < .6)) G.doors = Math.max(0, G.doors - dt / .26); if (G.doors <= 0) { A.slam(); const h = G.held; G.shake = Math.max(G.shake, h && h.z > -1.6 ? .8 : .25); if (h && h.z > -1.8) A.bang(.5); G.held = null; if (G.wrong) { A.bang(.5); lose(G.wrong); G.wrong = ''; } if (st.home) { G.lift++; G.got = 0; G.need = Q.need[G.lift - 1] || 12; bag = []; pop(`Lift ${G.lift}`, 'full'); } G.hearts > 0 ? go() : end(); } }
-    else if (G.phase === 'home') { G.outT -= dt; const p = G.aboard.find(q => !q.off); if (p && G.outT < 0) { G.outT = .16; p.off = 1; p.walk = [[side(p) * 1.15, 2.3], [side(p) * 1.05, 1.3], [side(p) * .35, .1], [side(p) * r.range(.1, .8), -8]]; }
+      if (e) {
+        e.t += dt; if (fall) { e.ph += dt * e.sp; e.pos = .5 + .5 * Math.sin(e.ph); G.floor = Math.floor(Math.random() * 90 + 9); G.shake = Math.max(G.shake, .35); if (e.t > e.max) crash(e); }
+        else if (e.type === 'pry') { G.jam.mon.t += dt; jamTick(dt, () => { G.ev = null; }); }
+        else { e.p.shine = clamp((e.t - .45) * 3) * (G.lift > 4 && e.t % 1.5 > 1 ? 0 : 1); if (e.t > .6 && first('dark')) G.tip = Q.tips.dark; if (e.t > e.max && !first('dark') && !e.done) { e.done = 1; hurt({ ...e.p, type: 'mon', kind: 'person' }, 'Too slow'); } }
+      } else if (!G.stopped && G.swap && !st.home && G.rt < T + .15 && trouble.length && G.got >= trouble[0][1]) { if (!G.aboard.some(p => p.walk)) start[trouble.shift()[0]](); } // everyone finds their place first
+      else if (!G.stopped && !G.turn && G.yaw < .25) G.rt += dt;
+      if (G.phase !== 'ride') return; const ev = G.ev; G.scroll += dt * (fall ? 15 : ev ? .5 : 4.2); G.speed = fall ? 5 : ev ? .15 : 1.2;
+      if (G.rt < T && !G.swap) { const k = G.rt / T; G.cy = 7 * k * k; } else if (!G.swap) { G.swap = true; G.cy = -7; G.vis = []; shown(); } else { G.cy = -7 * (1 - Math.sin(clamp((G.rt - T) / B) * PI / 2)); if (G.rt > T + B) { G.cy = 0; G.phase = 'opening'; G.pt = 0; A.ding(); arrive[st.type](st); G.outT = .35; } }
+    } else if (G.phase === 'opening') { G.doors = smooth(G.pt / .42); if (G.pt > .42) { G.doors = 1; G.phase = st.home ? 'home' : 'open'; G.pt = 0; if (st.home) { pop('Lift full!', 'full'); A.win(); } else { const k = st.role || (st.type === 'group' ? 'person' : st.type); if (first(k)) G.tip = Q.tips[k] || (Q.helpers[k] ? Q.helpers[k] + ' Let them in.' : ''); } } }
+    else if (G.phase === 'closing') { const hold = G.vis.some(v => v.dash); if (!(hold && G.doors < .6)) G.doors = Math.max(0, G.doors - dt / .26); if (G.grab && G.doors < .2) { const m = G.grab; G.grab = null; m.z = -.5; G.phase = 'jam'; jam(m, !first('pry')); } else if (G.doors <= 0) { A.slam(); const h = G.held; G.shake = Math.max(G.shake, h && h.z > -1.6 ? .8 : .25); if (h && h.z > -1.8) A.bang(.5); closed(); } }
+    else if (G.phase === 'jam') { G.jam.mon.t += dt; jamTick(dt, closed); }
+    else if (G.phase === 'home') {
+      G.outT -= dt; const p = G.aboard.find(q => !q.off); if (p && G.outT < 0) { G.outT = .16; p.off = 1; p.walk = [[side(p) * 1.15, 2.3], [side(p) * 1.05, 1.3], [side(p) * .35, .1], [side(p) * r.range(.1, .8), -8]]; }
       for (const q of G.aboard.slice()) if (q.off) { walkTo(q, ...q.walk[0], 4.4, dt) && q.walk.length > 1 && q.walk.shift(); if (q.z < -.35) { G.aboard.splice(G.aboard.indexOf(q), 1); G.vis.push(q); G.score += Q.points.home * times(); A.count(true); } }
-      for (const q of G.vis) walkTo(q, ...q.walk[0], 3.4, dt); if (!G.aboard.length && (G.lastOut = (G.lastOut || 0) + dt) > .55) { G.lastOut = 0; if (G.hearts < Q.hearts) { G.hearts++; pop('+1 heart', 'ok'); } G.phase = 'closing'; G.pt = 0; } }
+      for (const q of G.vis) walkTo(q, ...q.walk[0], 3.4, dt); if (!G.aboard.length && (G.lastOut = (G.lastOut || 0) + dt) > .55) { G.lastOut = 0; if (G.hearts < G.max) { G.hearts++; pop('+1 heart', 'ok'); } offer(); }
+    } else if (G.phase === 'choice') { for (const q of G.vis.slice()) if (walkTo(q, ...q.walk[0], 3.4, dt)) G.vis.splice(G.vis.indexOf(q), 1); }
     else if (G.phase === 'breach') { const b = G.br; b.t += dt; if (b.t > .5) G.doors = damp(G.doors, 0, 12, dt); if (b.t > 1.05 && !b.bit) { b.bit = 1; A.crunch(); G.vis = []; } if (b.t > 1.5) { G.doors = 0; G.turn = 0; G.yaw = 0; G.flick = .3; G.hearts > 0 ? go() : end(); } }
-    if (['open', 'closing'].includes(G.phase)) visitors(dt);
-    const near = G.vis.reduce((m, v) => v.type === 'mon' ? Math.max(m, clamp(1 + v.z / 10)) : m, 0); G.tension = damp(G.tension || 0, G.phase === 'breach' ? 1 : e ? .8 : Math.max(near * .9, G.hearts === 1 ? .3 : 0), 4, dt);
-    A.update(dt, { moving: G.phase === 'ride', speed: G.speed || 0, tension: G.tension, music: e || G.phase === 'breach' ? 0 : G.phase === 'ride' ? 1 : .6, sour: e ? .9 : 0, water: W.cor && W.cor.th.water });
+    if (['open', 'closing'].includes(G.phase)) visitors(dt); const w = G.vis[0]; if (w && w.kind === 'waver' && first('waver') && G.phase === 'open') G.tip = w.wave > .5 ? 'Hand up. Wait...' : 'Hand down. {Tap}!';
+    const near = G.vis.reduce((m, v) => v.type === 'mon' ? Math.max(m, clamp(1 + v.z / 10)) : m, 0); G.tension = damp(G.tension || 0, G.phase === 'breach' || G.jam ? 1 : G.ev ? .8 : Math.max(near * .9, G.hearts === 1 ? .3 : 0), 4, dt);
+    A.update(dt, { moving: G.phase === 'ride', speed: G.speed || 0, tension: G.tension, music: G.ev || G.jam || G.phase === 'breach' ? 0 : G.phase === 'ride' ? 1 : .6, sour: G.ev ? .9 : 0, water: W.cor && W.cor.th.water });
   };
   const sync = () => {
-    const e = G.ev; UI.push('quick', { score: G.score, best: save.best, hearts: G.hearts, of: Q.hearts, times: times(), got: G.got, need: G.need, lift: G.lift, on: G.phase === 'open', tip: G.tip, dark: !!e, off: G.phase === 'breach' || G.phase === 'end', left: e ? +clamp(1 - e.t / e.max).toFixed(2) : 0 });
-    UI.push('tags', e && !N.touch && G.yaw > .75 ? line().map((p, i) => { const q = CAP.R.project([p.x, (p.d.h || 1.7) + .16, p.z]); return q && { id: p.id, no: i + 1, x: +(q[0] / CAP.R.cw).toFixed(4), y: +(q[1] / CAP.R.ch).toFixed(4), s: G.cursor === i ? 'on' : '', key: '' }; }).filter(Boolean) : []);
+    const e = G.ev, j = G.jam, dim = !!e && e.type === 'dark', fall = !!e && e.type === 'brake', gauge = j ? { k: 'push', v: +Math.min(1, j.n / j.need).toFixed(3) } : fall ? { k: 'brake', v: +e.pos.toFixed(3), a: +(e.c - e.w / 2).toFixed(3), w: +e.w.toFixed(3) } : null;
+    UI.push('quick', { score: G.score, best: target, day: !!day, hearts: G.hearts, of: G.max, shield: G.shield, perks: Object.keys(G.perks), times: times(), top: G.streak >= Q.step * (Q.most - 1), got: G.got, need: G.need, lift: G.lift, on: G.phase === 'open' || !!j || fall, label: j ? 'Push!' : fall ? 'Stop the lift' : 'Shut the doors', gauge, tip: G.tip, dark: dim, off: G.phase === 'breach' || G.phase === 'end', left: dim ? +clamp(1 - e.t / e.max).toFixed(2) : 0, pick: G.pick && G.pick.map(k => ({ id: k, name: Q.perks[k].name, text: Q.perks[k].text })), cursor: G.phase === 'choice' ? G.cursor : -1 });
+    UI.push('tags', dim && !N.touch && G.yaw > .75 ? line().map((p, i) => { const q = CAP.R.project([p.x, (p.d.h || 1.7) + .16, p.z]); return q && { id: p.id, no: i + 1, x: +(q[0] / CAP.R.cw).toFixed(4), y: +(q[1] / CAP.R.ch).toFixed(4), s: G.cursor === i ? 'on' : '', key: '' }; }).filter(Boolean) : []);
   };
-  G.quick = { tick, press, tap, move, sync, num: n => choose(line()[n - 1]) }; go(); G.rt = .54; Game.adopt(G); shown(); A.power(true); UI.reset(G); return G;
+  G.quick = { tick, press, tap, move, sync, num: n => G.phase === 'choice' ? choosePerk(n - 1) : choose(line()[n - 1]) }; nextLift(); go(); G.rt = .54; Game.adopt(G); shown(); A.power(true); UI.reset(G); return G;
 };
