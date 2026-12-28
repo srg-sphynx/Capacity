@@ -115,7 +115,7 @@ const CAP = {};
   };
 
   // ---- shaders ----
-  const NL = 9, NB = 21, H = '#version 300 es\nprecision highp float; precision highp int; precision highp sampler2DShadow;\n';
+  const NL = 9, NB = 21, H = '#version 300 es\nprecision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DShadow;\n';
   const VOUT = `out vec3 vP,vN,vC,vO,vON; out vec2 vT; flat out float vM; out float vA; out vec4 vK;`;
   const VS = H + `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aT; layout(location=3) in vec3 aC;
   uniform mat4 uM,uVP; uniform vec4 uUV; ${VOUT}
@@ -132,10 +132,11 @@ const CAP = {};
   uniform vec4 uEyeP; // pupil, black, glow, style
   vec3 lin(vec3 c){ return pow(max(c,0.),vec3(2.2)); }
   float ign(){ return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); }
+  float lit(sampler2DShadow s,vec3 c){ return textureLod(s,c,0.); }
   // k: near, far, 1/tan, lamp size. Shadows start sharp where they touch and spread with distance.
-  float shadow(sampler2DShadow s,sampler2D raw,mat4 m,vec3 p,vec4 k){ vec4 q=m*vec4(p,1.); if(q.w<=0.) return 1.; vec3 c=q.xyz/q.w*.5+.5; if(any(lessThan(c.xy,vec2(0.)))||any(greaterThan(c.xy,vec2(1.)))||c.z>1.) return 1.; float a=ign()*6.283,A=k.y/(k.y-k.x),B=A*k.x,wide=k.w*k.z*.5/q.w,bs=0.,bn=0.; int nb=uTap/2;
-    for(int i=0;i<nb;i++){ float t=a+float(i)*2.4,z=textureLod(raw,c.xy+vec2(cos(t),sin(t))*sqrt((float(i)+.5)/float(nb))*wide,0.).r; if(z<c.z-.0016){ bs+=B/max(A-z,1e-5); bn+=1.; } }
-    if(bn<.5) return 1.; float wb=bs/bn,r=clamp(k.w*(q.w-wb)/wb*k.z*.5/q.w,1.6/float(textureSize(s,0).x),.03),v=0.; for(int i=0;i<uTap;i++){ float t=a+float(i)*2.4; v+=textureLod(s,vec3(c.xy+vec2(cos(t),sin(t))*sqrt((float(i)+.5)/float(uTap))*r,c.z-.0011),0.); } return v/float(uTap); }
+  float shadow(sampler2DShadow s,sampler2D raw,mat4 m,vec3 p,vec3 n,vec4 k){ float cell=2.*max((m*vec4(p,1.)).w,0.)/(k.z*float(textureSize(s,0).x)); vec4 q=m*vec4(p+n*(.009+cell*2.),1.); if(q.w<=0.) return 1.; vec3 c=q.xyz/q.w*.5+.5; if(any(lessThan(c.xy,vec2(0.)))||any(greaterThan(c.xy,vec2(1.)))||c.z>1.) return 1.; float a=ign()*6.283,A=k.y/(k.y-k.x),B=A*k.x,wide=k.w*k.z*.5/q.w,bs=0.,bn=0.; int nb=uTap/2+1;
+    for(int i=0;i<nb;i++){ float t=a+float(i)*2.4,z=textureLod(raw,c.xy+vec2(cos(t),sin(t))*sqrt(float(i)/float(nb))*wide,0.).r; if(z<c.z-.0016){ bs+=B/max(A-z,1e-5); bn+=1.; } }
+    if(bn<.5) return 1.; float wb=bs/bn,r=clamp(k.w*(q.w-wb)/wb*k.z*.5/q.w,1.6/float(textureSize(s,0).x),.03),v=0.; for(int i=0;i<uTap;i++){ float t=a+float(i)*2.4; v+=lit(s,vec3(c.xy+vec2(cos(t),sin(t))*sqrt((float(i)+.5)/float(uTap))*r,c.z-.0011)); } return v/float(uTap); }
   vec4 tri(sampler2D t,vec3 p,vec3 w){ return texture(t,p.zy)*w.x+texture(t,p.xz)*w.y+texture(t,p.xy)*w.z; }
   vec3 triN(sampler2D t,vec3 p,vec3 w,vec3 n){ vec2 a=texture(t,p.zy).xy*2.-1.,b=texture(t,p.xz).xy*2.-1.,c=texture(t,p.xy).xy*2.-1.; return vec3(0.,a.y,a.x)*w.x+vec3(b.x,0.,b.y)*w.y+vec3(c.x,c.y,0.)*w.z; }
   struct Mt{ vec3 al; float ro,me,sss,sheen,an; vec3 n; };
@@ -168,7 +169,7 @@ const CAP = {};
       if(dot(uPal[0],vec3(1.))<.05){ M.ro=.95; M.al*=.4; M.sss=0.; } M.ro=mix(M.ro,M.ro*.4,wet); M.al*=mix(1.,.6,wet*float(m<5||m==9)); M.al*=lin(uCol.rgb); }
     float NV=max(dot(n,v),.001),a=max(M.ro*M.ro,.003),a2=a*a; vec3 F0=mix(vec3(.04),M.al,M.me),df=M.al*(1.-M.me); vec3 L=vec3(0.); float cav=mix(1.,ao,.85);
     for(int i=0;i<uNL;i++){ vec3 d=uLP[i].xyz-vP; float r=length(d); d/=r; float wi=clamp(1.-pow(r/uLP[i].w,4.),0.,1.); float at=wi*wi/(r*r+.36); if(at<.0004) continue; float sp=uLD[i].w; if(sp>-1.){ at*=smoothstep(sp,mix(sp,1.,.45),dot(-d,uLD[i].xyz)); if(at<=0.) continue; }
-      float nl=dot(n,d); if(nl>-.4){ float si=uLC[i].w; if(si>.5 && nl>-.3){ if(si<1.5 && uShOn.x>.5) at*=shadow(uS0,uD0,uSV0,vP+n*.012,uSn0); else if(si>1.5 && uShOn.y>.5) at*=shadow(uS1,uD1,uSV1,vP+n*.012,uSn1); }
+      float nl=dot(n,d); if(nl>-.4){ float si=uLC[i].w; if(si>.5 && nl>-.3){ if(si<1.5 && uShOn.x>.5) at*=shadow(uS0,uD0,uSV0,vP,n,uSn0); else if(si>1.5 && uShOn.y>.5) at*=shadow(uS1,uD1,uSV1,vP,n,uSn1); }
         vec3 li=uLC[i].rgb*at; vec3 wr=vec3(.42,.16,.1)*M.sss; vec3 D=clamp((vec3(nl)+wr)/(1.+wr),0.,1.); if(M.sss>0.) D=mix(vec3(max(nl,0.)),D*D*(3.-2.*D)*.35+D*.65,.85); else D=vec3(max(nl,0.));
         vec3 h=normalize(d+v); float nh=max(dot(n,h),0.),vh=max(dot(v,h),0.); float sp2; if(M.an>.5){ vec3 T=normalize(vec3(0.,-1.,0.)-n*dot(vec3(0.,-1.,0.),n)+vec3(.0001)); float th=dot(T,h); sp2=pow(sqrt(max(1.-th*th,0.)),mix(60.,160.,1.-M.ro))*.55*max(nl+.2,0.); L+=li*(df*D+lin(vec3(.5,.45,.4))*sp2*.35)*cav; continue; }
         float q=nh*nh*(a2-1.)+1.,Dg=a2/(3.1416*q*q),k=a*.5,nlc=max(nl,0.),G=1./((nlc*(1.-k)+k)*(NV*(1.-k)+k)*4.); vec3 F=F0+(1.-F0)*pow(1.-vh,5.); vec3 sh=vec3(M.sheen*pow(1.-NV,3.)*.5)*df; L+=li*cav*((df+sh)*D*.95+min(F*Dg*G,vec3(24.))*nlc); } }
@@ -197,10 +198,11 @@ const CAP = {};
 
   // Light through haze: walk along each view ray and ask the shadow maps whether the lamp can see that point.
   const HZF = H + `in vec2 u; out vec4 o; uniform sampler2D uD; uniform sampler2DShadow uS0,uS1; uniform mat4 uSV0,uSV1; uniform vec4 uLP[2],uLC[2],uLD[2]; uniform vec2 uTan,uK; uniform vec3 uE,uX,uY,uZ; // uK: density, time
+  float lit(sampler2DShadow s,vec3 c){ return textureLod(s,c,0.); }
   void main(){ float dz=texture(uD,u).r*2.-1.,d=2.*.05*60./(60.05-dz*59.95); vec3 ray=uZ+uX*(u.x*2.-1.)*uTan.x+uY*(u.y*2.-1.)*uTan.y; float rl=length(ray); ray/=rl; d=min(d*rl,15.); const int N=22; float jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),st=d/float(N); vec3 sum=vec3(0.);
     for(int q=0;q<N;q++){ float t=(float(q)+jit)*st; vec3 p=uE+ray*t; float drift=.75+.25*sin(p.x*3.1+uK.y*.21+sin(p.y*2.3+uK.y*.17)*1.7+p.z*1.3);
       for(int l=0;l<2;l++){ if(uLC[l].w<.5) continue; vec3 v=uLP[l].xyz-p; float r=length(v); v/=r; float w=clamp(1.-pow(r/uLP[l].w,4.),0.,1.),at=w*w/(r*r+.35); if(uLD[l].w>-1.) at*=smoothstep(uLD[l].w,mix(uLD[l].w,1.,.45),dot(-v,uLD[l].xyz)); if(at<.0005) continue;
-        vec4 c=(l==1?uSV1:uSV0)*vec4(p,1.); if(c.w<=0.) continue; vec3 z=c.xyz/c.w*.5+.5; if(any(lessThan(z.xy,vec2(0.)))||any(greaterThan(z.xy,vec2(1.)))) continue; z.z-=.001; at*=l==1?textureLod(uS1,z,0.):textureLod(uS0,z,0.);
+        vec4 c=(l==1?uSV1:uSV0)*vec4(p,1.); if(c.w<=0.) continue; vec3 z=c.xyz/c.w*.5+.5; if(any(lessThan(z.xy,vec2(0.)))||any(greaterThan(z.xy,vec2(1.)))) continue; z.z-=.001; at*=l==1?lit(uS1,z):lit(uS0,z);
         float mu=dot(ray,-v),g=.45,ph=(1.-g*g)/pow(max(1.+g*g+2.*g*mu,.01),1.5); sum+=uLC[l].rgb*at*ph*drift; } }
     o=vec4(min(sum*st*uK.x,vec3(8.)),1.); }`;
   const SOF = H + `in vec2 u; out vec4 o; uniform sampler2D uS,uD; uniform vec2 uR; float dd(vec2 q){ return 1./(1.0008-textureLod(uD,q,0.).r); } void main(){ vec2 e=1./uR; float z0=dd(u),n=0.; vec3 c=vec3(0.); for(int y=-2;y<3;y++) for(int x=-2;x<3;x++){ vec2 q=u+vec2(x,y)*e; float z=dd(q),w=exp(-abs(z-z0)/(z0*.06))+.001; c+=textureLod(uS,q,0.).rgb*w; n+=w; } o=vec4(c/n,1.); }`;
@@ -213,7 +215,14 @@ const CAP = {};
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: false, powerPreference: 'high-performance' });
     if (!gl) return null; const flt = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')); gl.getExtension('OES_texture_float_linear'); const an = gl.getExtension('EXT_texture_filter_anisotropic');
     const parallel = gl.getExtension('KHR_parallel_shader_compile'), wait = [];
-    const prog = CAP.prog = (v, f) => {
+    // Some machines cannot compare shadow depths by themselves and call everything dark. Try it once, and do it by hand there.
+    const byHand = (() => { const t = gl.createTexture(), c = gl.createTexture(), a = gl.createFramebuffer(), b = gl.createFramebuffer(), p = gl.createProgram(), out = new Uint8Array(4); try {
+      gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, 4, 4); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, a); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); gl.clearDepth(.5); gl.clear(gl.DEPTH_BUFFER_BIT); gl.clearDepth(1);
+      for (const [k, x] of [[gl.VERTEX_SHADER, '#version 300 es\nvoid main(){ gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.); }'], [gl.FRAGMENT_SHADER, H + 'uniform sampler2DShadow s; out vec4 o; void main(){ o=vec4(textureLod(s,vec3(.5,.5,.2),0.),textureLod(s,vec3(.5,.5,.8),0.),0.,1.); }']]) { const q = gl.createShader(k); gl.shaderSource(q, x); gl.compileShader(q); gl.attachShader(p, q); gl.deleteShader(q); }
+      gl.linkProgram(p); gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.bindTexture(gl.TEXTURE_2D, c); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 1, 1); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c, 0); gl.bindTexture(gl.TEXTURE_2D, t); gl.viewport(0, 0, 1, 1); gl.useProgram(p); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, out); return !(out[0] > 200 && out[1] < 50);
+    } finally { gl.useProgram(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteProgram(p); gl.deleteTexture(t); gl.deleteTexture(c); gl.deleteFramebuffer(a); gl.deleteFramebuffer(b); } })();
+    const prog = CAP.prog = (v, f) => { if (byHand) f = f.replace('precision highp sampler2DShadow;', '').replaceAll('sampler2DShadow', 'sampler2D').replace('return textureLod(s,c,0.);', 'return step(c.z,textureLod(s,c.xy,0.).r);');
       const p = gl.createProgram(), sh = [];
       for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(p, x); sh.push(x); }
       gl.linkProgram(p); let u = null; const o = { p, get u() { if (u) return u;
@@ -236,7 +245,7 @@ const CAP = {};
     const shadowMap = n => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, n, n); par(gl.TEXTURE_2D, gl.LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); return { t, fb, n, vp: M4.ident() }; };
     let R; const tri = gl.createVertexArray(); gl.bindVertexArray(tri); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
     const small = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 1100), shad = [shadowMap(1024), shadowMap(1024)], sn = [[.1, 10, 1, .05], [.1, 10, 1, .05]]; let haze = [null, null], fogD = 0, tgt = null;
-    const raw = gl.createSampler(); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.NONE]]) gl.samplerParameteri(raw, k, v); gl.bindSampler(6, raw); gl.bindSampler(7, raw);
+    const raw = gl.createSampler(); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.NONE]]) gl.samplerParameteri(raw, k, v); gl.bindSampler(6, raw); gl.bindSampler(7, raw); if (byHand) { gl.bindSampler(4, raw); gl.bindSampler(5, raw); }
     const dbg = gl.getExtension('WEBGL_debug_renderer_info'), chip = String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)), weak = /swiftshader|llvmpipe|software|basic render/i.test(chip), modest = /intel|mali|adreno|powervr|uhd|iris/i.test(chip);
     const clock = gl.getExtension('EXT_disjoint_timer_query_webgl2'), Q = { on: false, busy: [], free: [], ms: 0 }; // real time on the graphics chip, where the browser will say
     let depth = false, cur = null, frame = null;
@@ -270,7 +279,7 @@ const CAP = {};
       use(p) { if (cur !== p) { cur = p; gl.useProgram(p.p); R.last = null; R.lastVao = null; } return p.u; },
       // shared per-pass state, sent to both the static and the skinned program
       each(f) { for (const p of depth ? [P.dst, P.dsk] : [P.st, P.sk]) f(R.use(p)); },
-      shadow(i, p, dir, fov, near, far, draw) { const s = shad[i], yaw = Math.atan2(dir[0], -dir[2]), pit = Math.asin(V.clamp(dir[1], -1, 1)); s.vp = M4.mul(M4.persp(fov, 1, near, far), M4.view(p, yaw, pit)); sn[i] = [near, far, 1 / Math.tan(fov / 2), i ? .075 : .11]; gl.bindFramebuffer(gl.FRAMEBUFFER, s.fb); gl.viewport(0, 0, s.n, s.n); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.2, 5); depth = true; R.each(u => { gl.uniformMatrix4fv(u.uVP, false, s.vp); if (u.uTex) gl.uniform1i(u.uTex, 0); }); draw(); depth = false; gl.disable(gl.POLYGON_OFFSET_FILL); s.on = 1; },
+      shadow(i, p, dir, fov, near, far, draw) { const s = shad[i], yaw = Math.atan2(dir[0], -dir[2]), pit = Math.asin(V.clamp(dir[1], -1, 1)); s.vp = M4.mul(M4.persp(fov, 1, near, far), M4.view(p, yaw, pit)); sn[i] = [near, far, 1 / Math.tan(fov / 2), i ? .075 : .11]; gl.bindFramebuffer(gl.FRAMEBUFFER, s.fb); gl.viewport(0, 0, s.n, s.n); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(s.n < 2048 ? 6 : 2.2, 5); depth = true; R.each(u => { gl.uniformMatrix4fv(u.uVP, false, s.vp); if (u.uTex) gl.uniform1i(u.uTex, 0); }); draw(); depth = false; gl.disable(gl.POLYGON_OFFSET_FILL); s.on = 1; },
       begin(T, cam, clear, shOn = [0, 0]) { tgt = T; if (T === R.scr) haze = [null, null];
         gl.bindFramebuffer(gl.FRAMEBUFFER, T.msfb || T.fb); gl.viewport(0, 0, T.w, T.h); gl.depthMask(true); gl.clearColor(...clear, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); depth = false;
         let vw = M4.view(cam.p, cam.yaw, cam.pitch, cam.roll || 0); R.inRefl = !!cam.flip; if (cam.flip) { vw = vw.slice(); for (let i = 4; i < 8; i++) vw[i] *= -1; } const eye = cam.flip ? [cam.p[0], -cam.p[1], cam.p[2]] : cam.p; R.vp = M4.mul(M4.persp(cam.fov, cam.asp, .05, 60), vw); R.cam = cam;
@@ -328,7 +337,7 @@ const CAP = {};
       async ready(tell = () => { }) { const all = wait.splice(0); let n = 0; for (const o of all) { while (parallel && !gl.getProgramParameter(o.p, parallel.COMPLETION_STATUS_KHR) && !gl.isContextLost()) await new Promise(f => setTimeout(f, 12)); o.u; tell(++n / all.length); if (!parallel) await new Promise(f => setTimeout(f)); } },
       jobs: [],
       project(p) { const m = R.vpMain || R.vp, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; if (w <= .05) return null; return [((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w * .5 + .5) * R.cw, (.5 - (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w * .5) * R.ch, w]; },
-      canHDR: () => !!(flt && gl.drawingBufferStorage && navigator.gpu && window.matchMedia && matchMedia('(dynamic-range: high)').matches),
+      byHand, canHDR: () => !!(flt && gl.drawingBufferStorage && navigator.gpu && window.matchMedia && matchMedia('(dynamic-range: high)').matches),
       // Show frames through a WebGPU canvas in extended range, so lamps and eyes go brighter than page white.
       async enableHDR(on) { R.wantHDR = on;
         const drop = () => { if (R.hdr) { R.hdr.cv.remove(); R.hdr = null; } R.peak = 1; R.rebuf = 1; canvas.style.opacity = ''; try { gl.drawingBufferStorage(gl.RGBA8, canvas.width, canvas.height); } catch (e) { } }; if (!on) { drop(); return false; } if (R.hdr || R.hdrWait) return true;
