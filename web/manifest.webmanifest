@@ -1,0 +1,1 @@
+{ "name": "Capacity", "short_name": "Capacity", "description": "A horror game in a lift.", "start_url": "./", "scope": "./", "display": "fullscreen", "background_color": "#050807", "theme_color": "#050807", "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }] }

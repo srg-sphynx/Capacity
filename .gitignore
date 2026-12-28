@@ -1,0 +1,6 @@
+.DS_Store
+Capacity.app/
+dist/
+node_modules/
+*.log
+.claude/

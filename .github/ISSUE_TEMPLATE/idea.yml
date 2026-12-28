@@ -1,0 +1,11 @@
+name: An idea
+description: A new passenger, monster, shift or setting
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see?
+      description: For a monster, say how a careful player could beat it.
+    validations:
+      required: true

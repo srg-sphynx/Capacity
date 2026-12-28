@@ -1,0 +1,23 @@
+name: Something went wrong
+description: A bug, a crash, a slow ride or an unfair one
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect?
+    validations:
+      required: true
+  - type: dropdown
+    id: shift
+    attributes:
+      label: Which shift?
+      options: [Not in a ride, First night, Night shift, Liar's lift, Dead bulbs, Familiar faces, Rush hour, Out of order, Last child, House rules, Graveyard shift, Bottomless, Tonight's shift]
+  - type: input
+    id: device
+    attributes:
+      label: What were you using?
+      placeholder: Chrome on a Windows laptop, Safari on an iPhone, the Mac app
+    validations:
+      required: true

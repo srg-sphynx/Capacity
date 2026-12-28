@@ -1,0 +1,14 @@
+{
+  "name": "capacity",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A horror game in a lift, for the browser and the Mac.",
+  "homepage": "https://srg-sphynx.github.io/Capacity/",
+  "repository": "github:srg-sphynx/Capacity",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node web/serve.mjs",
+    "build": "node web/build.mjs",
+    "test": "node tools/test.mjs"
+  }
+}

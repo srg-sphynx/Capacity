@@ -1,0 +1,19 @@
+// Edge-collapse simplification. Collapses on to existing vertices, so normals, materials and weights stay exact.
+export const simplify = (m, target, normalCost = 1) => {
+  const n = m.V.length, V = m.V, N = m.N, Q = new Float64Array(n * 10), alive = new Uint8Array(n).fill(1); let T = Array.from({ length: m.I.length / 3 }, (_, i) => [m.I[i * 3], m.I[i * 3 + 1], m.I[i * 3 + 2]]), cnt = n;
+  const cross = (a, b, c) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; return [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; };
+  for (const t of T) { const c = cross(V[t[0]], V[t[1]], V[t[2]]), l = Math.hypot(...c) || 1e-12, a = c[0] / l, b = c[1] / l, d = c[2] / l, e = -(a * V[t[0]][0] + b * V[t[0]][1] + d * V[t[0]][2]), q = [a * a, a * b, a * d, a * e, b * b, b * d, b * e, d * d, d * e, e * e]; for (const v of t) for (let i = 0; i < 10; i++) Q[v * 10 + i] += q[i] * l; }
+  const err = (v, u) => { const [x, y, z] = V[u]; let s = 0; for (const o of [v * 10, u * 10]) s += Q[o] * x * x + 2 * Q[o + 1] * x * y + 2 * Q[o + 2] * x * z + 2 * Q[o + 3] * x + Q[o + 4] * y * y + 2 * Q[o + 5] * y * z + 2 * Q[o + 6] * y + Q[o + 7] * z * z + 2 * Q[o + 8] * z + Q[o + 9]; return Math.abs(s); };
+  for (let pass = 0; pass < 40 && cnt > target; pass++) {
+    const vt = Array.from({ length: n }, () => []); T.forEach((t, i) => { for (const v of t) vt[v].push(i); }); const cand = [];
+    for (let v = 0; v < n; v++) { if (!alive[v] || !vt[v].length) continue; const nb = new Map(); for (const ti of vt[v]) for (const u of T[ti]) if (u !== v) nb.set(u, (nb.get(u) || 0) + 1); let border = false; for (const c of nb.values()) if (c !== 2) border = true; if (border) continue; let edge = false; for (const u of nb.keys()) if (m.M[u] !== m.M[v]) edge = true;
+      let best = -1, bc = 1e9; for (const u of nb.keys()) { if (edge && m.M[u] !== m.M[v]) continue; const L = Math.hypot(V[u][0] - V[v][0], V[u][1] - V[v][1], V[u][2] - V[v][2]), dn = 1 - (N[u][0] * N[v][0] + N[u][1] * N[v][1] + N[u][2] * N[v][2]), da = Math.abs(m.AO[u] - m.AO[v]) / 255, c = err(v, u) + L * L * L * (dn * normalCost + da * .3 + .002) * (edge ? 6 : 1); if (c < bc) { bc = c; best = u; } } if (best >= 0) cand.push([bc, v, best]); }
+    if (!cand.length) break; cand.sort((a, b) => a[0] - b[0]); const lock = new Uint8Array(n), lim = Math.min(cand.length, Math.max(64, Math.ceil((cnt - target) * 1.02), 0)), cap = Math.min(lim, Math.ceil(cand.length * .22)); let did = 0;
+    for (const [, v, u] of cand) { if (did >= cap) break; if (lock[v] || lock[u]) continue; let ok = true; const nv = new Set(), nu = new Set(); for (const ti of vt[v]) for (const q of T[ti]) nv.add(q); for (const ti of vt[u]) for (const q of T[ti]) nu.add(q); let sh = 0; for (const q of nv) if (q !== u && q !== v && nu.has(q)) sh++; if (sh !== 2) continue;
+      for (const ti of vt[v]) { const t = T[ti]; if (t.includes(u)) continue; const a = cross(V[t[0]], V[t[1]], V[t[2]]), b = cross(...t.map(q => V[q === v ? u : q])), la = Math.hypot(...a), lb = Math.hypot(...b); if (lb < 1e-12 || (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) < .35 * la * lb) { ok = false; break; } } if (!ok) continue;
+      for (const q of nv) lock[q] = 1; for (const ti of vt[v]) { const t = T[ti]; for (let i = 0; i < 3; i++) if (t[i] === v) t[i] = u; } for (let i = 0; i < 10; i++) Q[u * 10 + i] += Q[v * 10 + i]; alive[v] = 0; cnt--; did++; }
+    T = T.filter(t => t[0] !== t[1] && t[1] !== t[2] && t[0] !== t[2]); if (!did) break;
+  }
+  const map = new Int32Array(n).fill(-1), ord = []; const I = []; for (const t of T) for (const v of t) { if (map[v] < 0) { map[v] = ord.length; ord.push(v); } I.push(map[v]); }
+  const o = { V: ord.map(i => V[i]), N: ord.map(i => N[i]), I, M: ord.map(i => m.M[i]), AO: ord.map(i => m.AO[i]), Bn: ord.flatMap(i => [m.Bn[i * 2], m.Bn[i * 2 + 1]]), Bw: ord.map(i => m.Bw[i]) }; return o;
+};
