@@ -8,7 +8,7 @@ const box = { CAP: {} }; vm.runInNewContext(read('js/bodies.js'), box); const { 
 for (const h of Object.values(index)) { let o = h.o; delete h.o; h.l.forEach((l, i) => { const n = 14 * l.n + 3 * l.i; part[i].push(raw.subarray(o, o + n)); o += n; }); }
 const bodies = part.map((p, i) => stamp(['bodies-fine.bin', 'bodies-light.bin'][i], zlib.gzipSync(Buffer.concat(p), { level: 9 }))), files = { bodies, worker: stamp('worker.js', read('web/worker.js')) };
 
-const shared = ['js/art.js', 'js/actors.js', 'js/world.js', 'mac/scripts/sound.js', 'js/data.js', 'js/game.js', 'mac/scripts/shell.js'], js = [
+const shared = ['js/art.js', 'js/actors.js', 'js/world.js', 'mac/scripts/sound.js', 'js/data.js', 'web/rules.js', 'js/game.js', 'js/quick.js', 'mac/scripts/shell.js'], js = [
   read('js/engine.js'), `CAP.FILES = ${JSON.stringify(files)}; CAP.BODIES = { index: ${JSON.stringify(index)} };`, read('web/audio.js'), read('web/host.js'), 'const N = makeHost();', read('web/ui.js'), ...shared.map(read), read('web/main.js')].join('\n;\n');
 const app = stamp('capacity.js', js), css = stamp('style.css', read('web/style.css'));
 const page = extra => read('web/index.html').replace('<!-- styles -->', `<link rel="stylesheet" href="${css}">`).replace('<!-- scripts -->', `<script src="${app}"></script>${extra}`);

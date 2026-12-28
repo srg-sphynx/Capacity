@@ -5,49 +5,26 @@
   <a href="https://github.com/srg-sphynx/Capacity/actions/workflows/site.yml"><img src="https://img.shields.io/github/actions/workflow/status/srg-sphynx/Capacity/site.yml?branch=main&style=for-the-badge&label=fair%20play%20checks&labelColor=0b1412" alt="Status of the fair play checks"></a>
 </p>
 
-You run the lift. It goes down, it stops, and the doors open. Let people in, shut monsters out, and reach the street with somebody still alive.
+**Let people in. Shut monsters out.** One button, three hearts, and it only gets faster.
 
-Then the lamp turns red. One of your passengers only looks human, and it strikes when your back is turned.
+**[Play Capacity](https://srg-sphynx.github.io/Capacity/)** on a phone, tablet or computer. Nothing to install, no account, no ads. A ride takes two or three minutes.
 
-**[Play Capacity](https://srg-sphynx.github.io/Capacity/)** on a computer, tablet or phone. Nothing to install, no account, no ads.
+<p align="center"><img src="docs/loop.gif" width="640" alt="The lift doors open. A person in a red coat hurries in, and something skinless sprints after them. The doors shut just in time."></p>
 
 > [!WARNING]
 > Contains jump scares, sudden loud sounds and flashing lights. You can turn flashes and shaking down under Settings, Comfort.
 
-<p align="center"><img src="docs/loop.gif" width="640" alt="The doors open on a boiler corridor. Something red sprints towards the lift, and gets its arms between the closing doors."></p>
+## How to play
 
-## The four rules
+| Let them in | Shut them out | Lights out | One more go |
+|:--:|:--:|:--:|:--:|
+| <img src="docs/person.jpg" alt="A person walks down a hotel corridor. The game says: A person. Let them in."> | <img src="docs/monster.jpg" alt="A thing with five heads walks down a hospital corridor. The game says: Not a person. Tap to shut the doors!"> | <img src="docs/dark.jpg" alt="A dark lift full of passengers. One pair of eyes glows."> | <img src="docs/over.jpg" alt="The end of a ride: New best, 640. Play again."> |
+| People walk in by themselves. | Tap anywhere, or press <kbd>Space</kbd>. | Somebody extra got in. Tap the glowing eyes. | Three mistakes end the ride. |
 
-1. **People walk straight in.** Let them. You can hear their footsteps.
-2. **Monsters look wrong, or stop and ask.** Shut the doors before they reach you.
-3. **A red lamp means a fake is aboard.** Test each passenger, then throw the fake out.
-4. **A fake only strikes behind your back.** Turning round is always safe.
-
-There is always a fair way through. A real person passes every test, and a fake fails at least one.
-
-| | |
-|:--:|:--:|
-| <img src="docs/play.jpg" alt="A passenger in a long coat walks down a hotel corridor towards the open lift"> | <img src="docs/inspect.jpg" alt="Checking number 6, the cook: 0 kg, and nobody in the mirror"> |
-| Footsteps, walking straight in. That is a person. | The cook weighs 0 kg and the mirror is empty. |
-| <img src="docs/jam.jpg" alt="A skinless figure forces the lift doors apart while the button says Push"> | <img src="docs/notes.jpg" alt="Field notes on the Lintel, with its silhouette in the corridor"> |
-| Too slow. Push. | Field notes tell you how to survive what you have met. |
-
-## Twelve shifts, twelve rules
-
-| Shift | From floor | What changes |
-|---|:--:|---|
-| **First night** | 40 | Start here. The lift teaches you one thing at a time. |
-| **Night shift** | 72 | Monsters outside, fakes inside, and a lift that sometimes breaks. |
-| **Liar's lift** | 60 | Everyone looks human. Some are lying. |
-| **Dead bulbs** | 54 | The halls are dark. Trust your torch and your ears. |
-| **Familiar faces** | 58 | People walk in. Monsters stop and ask. |
-| **Rush hour** | 88 | Fast doors, a full lift, and a weight limit. |
-| **Out of order** | 48 | Something breaks between every floor. |
-| **Last child** | 66 | Get one child home. The child always points at the fake. |
-| **House rules** | 80 | One test at a time, and it changes every three floors. |
-| **Graveyard shift** | 100 | Everything at once, and the red lamp is broken. |
-| **Bottomless** | ∞ | No floor 1. How deep can you get? |
-| **Tonight's shift** | 72 | A new ride every day, the same for everyone. |
+- **Fill the lift** and everybody gets out safely. You win back a heart, and the next lift is faster.
+- **Every five right in a row** raises your points, up to 5×.
+- **Shut the doors at the last second** for extra points, if you dare.
+- **Watch the eyes.** From the third lift on, some monsters look like people.
 
 ## What is out there
 
@@ -55,7 +32,39 @@ There is always a fair way through. A real person passes every test, and a fake 
 
 Twenty passengers, twenty-one kinds of trouble, eleven sorts of corridor and nineteen achievements. Every body, surface and sound is made by code in this repository.
 
-## Controls
+## The full game
+
+Want more to think about? Choose **Full game** on the menu. The lift goes down floor by floor to the street, and one of your passengers may only look human.
+
+| | |
+|:--:|:--:|
+| <img src="docs/inspect.jpg" alt="Looking at the cook. The mirror beside them is empty, and the lamp says a fake is aboard."> | <img src="docs/notes.jpg" alt="Field notes on the Lintel, with its silhouette in the corridor"> |
+| The mirror is empty. That is a fake. | Field notes tell you how to survive what you have met. |
+
+1. **People walk straight in.** Monsters look wrong, or stop and ask.
+2. **A red lamp means a fake is aboard.** Turn round and test your passengers. A real person passes every test.
+3. **Throw the fake out.** It only strikes behind your back, so turning round is always safe.
+
+Start with **First night**, then try **Night shift**, **Graveyard shift** and **Bottomless**.
+
+<details>
+<summary>Eight more shifts</summary>
+
+| Shift | What changes |
+|---|---|
+| **Liar's lift** | Everyone looks human. Some are lying. |
+| **Dead bulbs** | The halls are dark. Trust your torch and your ears. |
+| **Familiar faces** | People walk in. Monsters stop and ask. |
+| **Rush hour** | Fast doors and a full lift. |
+| **Out of order** | Something breaks between every floor. |
+| **Last child** | Get one child home. The child always points at the fake. |
+| **House rules** | One test at a time, and it changes every three floors. |
+| **Tonight's shift** | A new ride every day, the same for everyone. |
+
+</details>
+
+<details>
+<summary>Controls for the full game</summary>
 
 | | Keyboard | Touch |
 |---|---|---|
@@ -65,10 +74,12 @@ Twenty passengers, twenty-one kinds of trouble, eleven sorts of corridor and nin
 | Throw out whoever you are looking at | <kbd>E</kbd> | Red button |
 | Hint | <kbd>H</kbd> | Hint |
 | How to play | <kbd>G</kbd> | How to play |
-| Full screen | <kbd>F</kbd> | Corner button on the title |
+| Full screen | <kbd>F</kbd> | Button on the menu |
 | Pause | <kbd>Esc</kbd> | Pause button |
 
-Controllers work too. You can change the keys under Settings, Controls. Headphones help: you can hear who has footsteps.
+You can change the keys under Settings, Controls. Headphones help: you can hear who has footsteps.
+
+</details>
 
 ## Run it yourself
 
@@ -78,11 +89,11 @@ You need [Node.js](https://nodejs.org) 22 or newer. There are no packages to ins
 npm start
 ```
 
-Then open http://localhost:4173. `npm run build` writes the finished site to `dist/`, and `npm test` plays every shift with a perfect player and fails if any of them is unfair.
+Then open http://localhost:4173. `npm run build` writes the finished site to `dist/`, and `npm test` plays the quick ride and every shift by itself and fails if any of them is unfair.
 
 ### The Mac app
 
-The same game also runs as a native Mac app, drawn with Metal and with no web view inside. It needs macOS 14 and Xcode's command line tools:
+The full game also runs as a native Mac app, drawn with Metal and with no web view inside. It needs macOS 14 and Xcode's command line tools:
 
 ```bash
 mac/build.sh
@@ -105,8 +116,8 @@ flowchart LR
 
 | Folder | What is in it |
 |---|---|
-| [`js/`](js) | The game: [rules](js/game.js), [people, monsters and shifts](js/data.js), [corridors](js/world.js), [characters](js/actors.js), [surfaces](js/art.js), and the [WebGL renderer](js/engine.js) |
-| [`web/`](web) | The browser version: page, interface, sound, input, and the build script |
+| [`js/`](js) | The game: [the quick ride](js/quick.js), [the full game's rules](js/game.js), [people, monsters and shifts](js/data.js), [corridors](js/world.js), [characters](js/actors.js), [surfaces](js/art.js), and the [WebGL renderer](js/engine.js) |
+| [`web/`](web) | The browser version: page, interface, sound, input, the build script, and what it [leaves out of the full game](web/rules.js) |
 | [`mac/`](mac) | The Mac version, and the menu logic and sound scores both versions share |
 | [`tools/`](tools) | The sculptor that makes every body, and the [fairness test](tools/test.mjs) |
 
@@ -119,6 +130,6 @@ Some details for the curious:
 
 ## Reporting a problem
 
-[Open an issue](https://github.com/srg-sphynx/Capacity/issues/new/choose) and say which shift you were on and what you were using. If a ride felt unfair, that counts as a bug.
+[Open an issue](https://github.com/srg-sphynx/Capacity/issues/new/choose) and say what you were playing and what you were using. If a ride felt unfair, that counts as a bug.
 
 No open-source licence has been chosen yet, so please ask before reusing the code or art.

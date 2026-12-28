@@ -2,7 +2,7 @@
 CAP.makeGame = () => {
   const W = CAP.World, T = CAP.T, A = CAP.A, { lerp, clamp, smooth, damp } = CAP.V, PI = Math.PI, SL = W.SLOTS, ORD = W.ORDER;
   const Game = { G: null, opts: { flash: true }, time: 0, look: [0, 0], attract: { theme: 'hotel', kind: null, seed: 4, note: 0 } };
-  let G; const UI = () => CAP.UI, say = (t, k, d) => UI().say(t, k, d);
+  let G; const HEAVY = CAP.CLUES.weight ? 'Too heavy' : 'Too full', UI = () => CAP.UI, say = (t, k, d) => UI().say(t, k, d);
   const MINP = { human: 0, group: 0, chase: .1, bent: 0, many: .12, smiler: .18, backward: .24, crawler: .26, runner: .1, long: .3, late: .22, caller: .34, still: .38, drowned: .3, porter: .2, mimic: .1, double: .36, returned: .45, false: .58, empty: .1, turner: .16, tall: .3, portrait: .28, waver: .24 }; Game.MINP = MINP; Game.POOL = ['bent', 'chase', 'many', 'turner', 'smiler', 'late', 'mimic', 'long', 'caller', 'crawler', 'waver', 'still', 'drowned', 'tall', 'portrait', 'backward', 'porter', 'double', 'returned'];
 
   const buildPlan = (mode, r, base, chunk) => {
@@ -28,7 +28,7 @@ CAP.makeGame = () => {
     if (mode.vip) { const p = CAP.makePerson(r, G.used, mode.vip), i = freeSlot(), s = SL[i]; Object.assign(p, { vip: true, type: 'human', slot: i, x: s[0], z: s[1], rot: PI, floor: mode.top, since: 0 }); G.aboard.push(p); G.met.push(p); }
     A.power(true); return G;
   };
-  Game.quit = () => { G = Game.G = null; };
+  Game.quit = () => { G = Game.G = null; }; Game.adopt = g => { G = Game.G = g; }; // a ride with its own rules (js/quick.js) borrows the lift
   const setRule = first => { const k = G.r.pick(Object.keys(CAP.CLUES).filter(q => q !== G.rule)); G.rule = k; G.ruleText = CAP.CLUES[k].name + ' test'; G.mode = { ...G.mode, clues: [k] }; const lg = first ? null : lodger(); if (lg) { lg.tells = {}; lg.kg = lg.kg0; lg.bpm = lg.bpm0; if (lg.acc !== lg.acc0) { lg.acc = lg.acc0; lg.d = { ...lg.d, accent: CAP.ACC[lg.acc] }; } fail(lg, [k]); } if (!first) setTimeoutG(.9, () => { A.chime(); say(`New rule: the ${CAP.CLUES[k].name.toLowerCase()} test. ${CAP.CLUES[k].text}`, 'hint', 6); }); };
   const stop = () => G.plan[G.idx], humans = () => G.aboard.filter(p => !p.mimic && !p.leaving), lodger = () => G.aboard.find(p => p.mimic && !p.leaving), perk = id => G.aboard.some(p => p.role === id && !p.mimic && !p.leaving);
   Game.humans = humans; Game.load = () => G.aboard.reduce((s, p) => s + p.kg, 0) + G.vis.reduce((s, p) => s + (p.boarding ? p.kg : 0), 0); Game.count = () => G.aboard.filter(p => !p.stow).length;
@@ -106,7 +106,7 @@ CAP.makeGame = () => {
     }
     if (G.aboard.some(p => p.leaving) || G.vis.some(p => p.leaving && p.z > -.7)) { if (!G.queued) { say('The doors will shut when the doorway is clear.', 'sys', 1.8); A.buzz(); } G.queued = true; return; }
     G.queued = false;
-    if (Game.load() > G.mode.limit || Game.count() > 12) { A.alarm(); G.press = 1; if (!G.over) { G.over = 7; say('Too heavy. Somebody has to get off before the lift will move.', 'alarm', 4.5); } return; }
+    if (Game.load() > G.mode.limit || Game.count() > 12) { A.alarm(); G.press = 1; if (!G.over) { G.over = 7; say(`${HEAVY}. Somebody has to get off before the lift will move.`, 'alarm', 4.5); } return; }
     A.click(); A.door(); G.press = 1; G.phase = 'closing'; G.pt = 0; for (const v of G.vis) { if (v.kind === 'waver' && v.wave > .45) { v.rush = 1; A.scream(.6); G.flick = .4; } if (v.turner) { v.turning = 0; v.far = v.z < -2.6; } } for (const p of G.vis) if (p.type === 'human' && !p.status && !p.leaving && p.z > -1.5) p.dash = true;
   };
   const closed = () => {
@@ -147,16 +147,16 @@ CAP.makeGame = () => {
 
   // ---- input ----
   Game.press = () => {
-    if (!G || G.phase === 'end') return; const e = G.ev; if (G.jam) { G.jam.n += 1; A.thud(.5); G.press = 1; G.shake = Math.max(G.shake, .35); return; }
+    if (!G || G.phase === 'end') return; if (G.quick) return G.quick.press(); const e = G.ev; if (G.jam) { G.jam.n += 1; A.thud(.5); G.press = 1; G.shake = Math.max(G.shake, .35); return; }
     if (e) { if (e.type === 'brake') events.brake.press(e); else if (e.type === 'hatch') e.hold = true; else if (e.type === 'phone') events.phone.press(e); else if (e.type === 'dark') { if (G.turn) Game.turn(); else A.buzz(); } return; }
     if (G.turn) { Game.turn(); return; } if (G.phase === 'open') closeDoors(); else if (G.phase === 'ride' || G.phase === 'opening') { G.press = 1; A.buzz(); }
   };
   Game.release = () => { if (G && G.ev) G.ev.hold = false; };
-  Game.canTurn = () => G && !['breach', 'end', 'home', 'jam'].includes(G.phase) && !(G.ev && !['dark', 'phone'].includes(G.ev.type)) && !(stop().home && G.phase !== 'ride');
+  Game.canTurn = () => G && !G.quick && !['breach', 'end', 'home', 'jam'].includes(G.phase) && !(G.ev && !['dark', 'phone'].includes(G.ev.type)) && !(stop().home && G.phase !== 'ride');
   Game.turn = () => { if (!G || !Game.canTurn()) return; G.turn ^= 1; G.ins = null; A.step(.18, G.turn ? .4 : -.4); if (G.turn) G.lookT = 0; };
   Game.inspect = p => { if (!G || !G.turn || (G.ev && G.ev.type !== 'dark') || !p || p.leaving || p.walk || p.front) return; G.ins = { p, t: 0, k: 0 }; A.click(); if (!p.d.dog) A.voice(p.d.h < 1.3 ? 2.1 : p.d.fem ? 1.6 : .95, 5, .05); UI().card(p); };
   // a number key turns you round and looks at that passenger in one go
-  Game.lookAt = n => { if (!G) return false; const p = G.aboard.find(q => q.no === n && !q.leaving && !q.walk && !q.front); if (!p) { A.buzz(); return false; } if (!G.turn) Game.turn(); if (!G.turn) return false; Game.inspect(p); return !!G.ins; };
+  Game.lookAt = n => { if (!G) return false; if (G.quick) return G.quick.num(n); const p = G.aboard.find(q => q.no === n && !q.leaving && !q.walk && !q.front); if (!p) { A.buzz(); return false; } if (!G.turn) Game.turn(); if (!G.turn) return false; Game.inspect(p); return !!G.ins; };
   Game.uninspect = () => { if (G) G.ins = null; };
   // throw somebody out. Between floors they go and stand at the doors and the lift hurries to the next stop
   // whoever is thrown out gets off at an empty landing of their own, so nobody who is waiting loses their place
@@ -176,7 +176,7 @@ CAP.makeGame = () => {
   Game.ahead = () => { const nx = stop().drop ? G.plan[G.idx + 1] : stop(), k = nx.type; if (nx.home) return 'The next stop is the last one.'; if (k === 'empty') return 'Nobody is waiting at the next one.'; if (['human', 'late'].includes(k)) return 'The next one is a person. Wait for them.'; if (k === 'group') return 'Two people are waiting. Hold the doors for both.'; if (k === 'mimic' || k === 'double') return lodger() ? 'The next one is a person. Wait for them.' : 'The next one looks human. It is not.'; if (['chase', 'crawler', 'tall', 'portrait', 'waver'].includes(k)) return 'A person is coming, and something is behind them.'; return k === 'turner' ? 'The next one will stop and ask. Do not let it in.' : k === 'false' ? 'The next floor is not floor 1, whatever it says.' : 'Nobody on the next floor is human. Shut the doors early.'; };
   // each hint on the same fake says more than the last: which test, then two suspects, then the answer
   Game.hint = () => {
-    if (!G || ['breach', 'end', 'home'].includes(G.phase) || G.jam) return; const lg = lodger(), known = lg && !lg.marked && (G.stopsDone > lg.since), use = t => { G.hints--; A.chime(); say(t, 'perk', 6); };
+    if (!G || G.quick || ['breach', 'end', 'home'].includes(G.phase) || G.jam) return; const lg = lodger(), known = lg && !lg.marked && (G.stopsDone > lg.since), use = t => { G.hints--; A.chime(); say(t, 'perk', 6); };
     if (G.hints <= 0) { A.buzz(); say('No hints left tonight.', 'sys', 2.5); return; }
     if (known) { if (G.clue.id !== lg.id) G.clue = { id: lg.id, n: 0 }; const n = G.clue.n++; if (n === 0) return use(lg.stow ? 'One passenger never boarded. ' + CAP.CLUES[Object.keys(lg.tells)[0]].hint : CAP.CLUES[Object.keys(lg.tells)[0]].hint); const o = humans().filter(p => !p.vip && !p.clear); if (n === 1 && o.length) { const q = lg.twin ? G.aboard.find(p => p.id === lg.twin) || G.r.pick(o) : G.r.pick(o), two = [lg.no, q.no].sort((a, b) => a - b); return use(`It is number ${two[0]} or number ${two[1]}.`); } return use(`Number ${lg.no} is the fake. Throw them out.`); }
     const m = danger(); if (m && G.phase !== 'ride') return use(door(m)); if (G.phase === 'ride') return use(Game.ahead()); if (G.vis.some(v => v.type === 'human' && !v.status)) return use('That is a person. Let them walk in.'); return use('Nobody else is coming. Shut the doors.');
@@ -188,17 +188,17 @@ CAP.makeGame = () => {
   Game.coach = () => {
     if (!G || G.paused || ['breach', 'end', 'home', 'closing'].includes(G.phase)) return null; const e = G.ev, m = G.mode, lg = lodger(), lamp = Game.lamp(), C = (t, a = '', k = '') => ({ t, a, k });
     if (G.jam) return C('Something is in the doors. Press fast.', 'main', 'bad'); if (e) { if (e.type === 'brake') return C('Press when the marker is in the green.', 'main', 'bad'); if (e.type === 'hatch') return e.pull ? C('It is pulling. Hold.', 'main', 'bad') : C('Let go and rest your grip.', '', 'bad'); if (e.type === 'phone') return C('Answer it for a free hint.', 'main'); if (e.type === 'dark') return G.turn ? C(lg ? 'A fake\u2019s eyes shine in the dark.' : 'No eyes are shining. Everyone here is a person.', '') : C('Turn round. A fake\u2019s eyes shine in the dark.', 'turn'); }
-    if (G.over && G.phase === 'open') return G.turn ? C('Choose somebody to put off.', G.ins ? 'out' : 'num', 'bad') : C('Too heavy. Turn round and choose somebody to put off.', 'turn', 'bad');
+    if (G.over && G.phase === 'open') return G.turn ? C('Choose somebody to put off.', G.ins ? 'out' : 'num', 'bad') : C(`${HEAVY}. Turn round and choose somebody to put off.`, 'turn', 'bad');
     if (G.turn) { if (!m.fakes && !lg) return m.aid > 1 ? C('No fakes on this shift. Watch the doors.', 'main') : null; if (lamp === 'clear') return m.aid > 1 ? C('The lamp is green. Everyone here is a person.', 'main') : null; if (lamp !== 'fake' || lg.marked) return null; if (!G.ins) return m.aid > 1 ? C('One of them is a fake. Look at each one.', 'num') : null; if (m.aid < 3 || G.ins.t < .9) return null; const f = Game.fails(G.ins.p); return f.length ? C(`${f[0] === 'norecord' ? 'They never boarded.' : CAP.CLUES[f[0]].bad} This is the fake.`, 'out', 'bad') : C('This one passes every test. Try the next.', 'right'); }
     if (G.phase === 'open') { if (G.falseT != null) return m.aid > 1 || G.fresh.has('false') ? C(CAP.DOOR.false, 'main', 'bad') : null; const v = danger(), w = waiting(); if (v) { const k = v.turner ? 'turner' : v.kind, seen = v.revealing !== undefined || (v.turner ? v.asked || (m.aid > 2 && v.z > -4) : v.z > -9 || w); if (!seen || !(m.aid > 2 || v.revealing !== undefined || G.fresh.has(k) || (m.aid > 1 && m.level < 3))) return null; const t = door(v); return C(t, /Wait|followed/.test(t) ? '' : 'main', 'bad'); } if (w) return m.aid > 2 && G.stopsDone < 3 ? C('Footsteps, and walking straight in. That is a person.', '') : null; if (G.voiceT != null) return null; if (G.pt > (m.aid > 2 ? .8 : 4)) return C('Nobody else is coming. Shut the doors.', 'main'); return null; }
     if (lamp === 'fake' && !lg.marked && (m.aid > 2 || G.stopsDone <= lg.since + 1 || G.feedT > m.feed * .55)) return C(G.feedT > m.feed * .55 ? 'It is getting ready to strike. Turn round.' : 'Red lamp. Turn round and find the fake.', 'turn', 'bad');
-    if (lamp === 'broken' && G.witness) return C('The count dropped. A fake is aboard. Turn round.', 'turn', 'bad'); return null;
+    if (lamp === 'broken' && G.witness && (G.turn || Game.canTurn())) return C('The count dropped. A fake is aboard. Turn round.', 'turn', 'bad'); return null;
   };
   const feedOn = (lg, hs) => { G.feedT = 0; const v = victims(1, hs)[0]; take(v, 'eaten'); G.dip = 1.1; A.power(false); A.crunch(); setTimeoutG(.8, () => { A.count(false); }); G.witness = 1; say(`Number ${v.no}, ${v.name}, is gone. It struck behind your back.`, 'alarm', 4.5); };
 
   // ---- main tick ----
   Game.update = dt => {
-    Game.time += dt; if (!G) { A.update(dt, { moving: false, tension: 0, music: 1, sour: 0 }); return; } if (G.paused) return;
+    Game.time += dt; if (!G) { A.update(dt, { moving: false, tension: 0, music: 1, sour: 0 }); return; } if (G.paused) return; if (G.quick) return G.quick.tick(dt);
     const e = G.ev, st = stop(); G.pt = (G.pt || 0) + dt; G.press = Math.max(0, G.press - dt * 5); G.shake = Math.max(0, G.shake - dt * 1.5); G.dip = Math.max(0, G.dip - dt); if (G.hands && (G.hands.t -= dt) < 0) G.hands = null; if (G.faceWall) G.faceWall = Math.max(0, G.faceWall - dt);
     G.yaw = damp(G.yaw, G.turn, 8, dt); G.pitch = damp(G.pitch, e && e.type === 'hatch' ? 1 : 0, 6, dt); if (Math.abs(G.yaw - G.turn) < .002) G.yaw = G.turn; const watching = G.yaw > .5;
     if (G.ins) { G.ins.t += dt; G.ins.k = Math.min(1, G.ins.k + dt * 2.2); }
@@ -235,7 +235,7 @@ CAP.makeGame = () => {
         if (G.voiceT != null && (G.voiceT -= dt) < 0) { G.voiceT = null; UI().ahead('"Hold the door! Please!"'); A.voice(1.3, 6, .06); if (st.type === 'late') setTimeoutG(.7, () => say('(running footsteps)', 'fx', 3)); else if (perk('blind')) setTimeoutG(.9, () => bubbleFrom('blind', 'Nobody is running. Close it.'));  }
         if (G.falseT != null) { if ((G.falseT -= dt) < 0) { const p = G.aboard.find(q => !q.mimic && !q.leaving && !q.vip); G.falseT = 1.25; if (p) { p.falseGo = 1; p.leaving = true; const s = p.x >= 0 ? 1 : -1; p.walk = [[s * 1.15, 2.3], [s * 1.1, 1.3], [s * .3, .1], [0, -.5], [s * .4, -8]]; if (!G.falseN++) { UI().bubble(p, 'We made it. This is the lobby!', 3); } } } G.lamp = clamp(1 - G.falseN * .12, .4, 1); }
         if (G.queued && !G.aboard.some(p => p.leaving) && !G.vis.some(p => p.leaving && p.z > -.7)) closeDoors();
-        if (G.over) { G.over -= dt; if (Game.load() <= G.mode.limit && Game.count() <= 12) { G.over = 0; say('Light enough. Close the doors.', 'sys', 2); } else if (G.over <= 0) { if (G.mode.out) { G.over = 99; monster('runner', -17, 3.6); say('(something is running)', 'fx', 3); } else G.over = 7; } }
+        if (G.over) { G.over -= dt; if (Game.load() <= G.mode.limit && Game.count() <= 12) { G.over = 0; say(CAP.CLUES.weight ? 'Light enough. Close the doors.' : 'That is better. Close the doors.', 'sys', 2); } else if (G.over <= 0) { if (G.mode.out) { G.over = 99; monster('runner', -17, 3.6); say('(something is running)', 'fx', 3); } else G.over = 7; } }
         const quiet = !G.vis.some(v => (v.type === 'mon') || (v.type === 'human' && !v.status)); if (quiet && !G.over && G.pt - Math.max(0, G.lastGood || 0) > (G.mode.aid > 2 ? 14 : 10) && !G.loiter && !G.turn) { if (G.mode.out && G.mode.level > 1) { G.loiter = 1; monster('runner', -21, 4); A.growl(.2); } else closeDoors(); }
         break;
       }
@@ -314,5 +314,5 @@ CAP.makeGame = () => {
     return { time: tm, cam, doors: G.doors, cy: jm && e ? -7 : G.cy, moving: G.phase === 'ride', scroll: G.scroll, lampMul: lamp, flick: G.flick > 0 && o.flash, cabin, red, torch: G.mode.torch || (e && e.type === 'dark' ? 0 : 0), corridor: jc, riders: [...riders, ...inl, ...extra], stains: G.stains, hatch: e && e.type === 'hatch' ? e.open * .9 + (e.pull ? .06 : 0) : 0, hatchShake: e && e.pull ? Math.sin(tm * 50) * .02 : 0, close: G.phase === 'open' && !G.turn, press: G.press, jam: jm ? { force: jm.force, look: jm.look } : null, under, lampOut: G.lampOut, ripples: G.ripples, hand: G.hands, dawn: G.dawn && st.home && G.cy > -7 ? 1 : 0, fogMul: G.mode.fogMul || (G.mode.torch ? 1.25 : 1), mirror: G.ins && G.ins.k > .5 ? { d: G.ins.p.d, k: clamp((G.ins.k - .5) * 2), hide: G.ins.p.mimic && G.ins.p.tells.mirror && G.ins.p.mirrorHide, reveal: G.ins.p.mimic && G.ins.p.tells.mirror && !G.ins.p.mirrorHide } : null };
   };
   Game.stop = stop; let demo; Game.demo = () => demo || (demo = CAP.makePerson(CAP.rng(12), new Set(), 'clerk'));
-  Game.events = events; Game.arrive = arrive; return CAP.Game = Game;
+  Game.events = events; Game.arrive = arrive; Game.kit = { walkTo, stride, idle, wrap }; return CAP.Game = Game;
 };

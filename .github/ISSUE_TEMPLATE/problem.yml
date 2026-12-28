@@ -12,8 +12,8 @@ body:
   - type: dropdown
     id: shift
     attributes:
-      label: Which shift?
-      options: [Not in a ride, First night, Night shift, Liar's lift, Dead bulbs, Familiar faces, Rush hour, Out of order, Last child, House rules, Graveyard shift, Bottomless, Tonight's shift]
+      label: What were you playing?
+      options: [The quick ride, A menu, First night, Night shift, Liar's lift, Dead bulbs, Familiar faces, Rush hour, Out of order, Last child, House rules, Graveyard shift, Bottomless, Tonight's shift]
   - type: input
     id: device
     attributes:
